@@ -1,0 +1,2733 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find City by Time — Reverse Time Zone Finder</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- D3.js & TopoJSON for Zero-Key Interactive Vector World Map -->
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#131c2e',
+              925: '#0b1120',
+              950: '#060a13'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom Scrollbars & Crisp Transitions */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+
+    /* Number input spinner removal */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Animated Geodesic Arc on Map */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+    .geodesic-arc {
+      stroke-dasharray: 5 4;
+      animation: dashFlow 1.6s linear infinite;
+    }
+
+    /* Pulse ring for known & matched pins */
+    @keyframes radarPulse {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.85;
+      }
+      70% {
+        transform: scale(2.35);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(2.35);
+        opacity: 0;
+      }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    /* Subtle glass background */
+    .glass-panel {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-300 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation / Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 glass-panel">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-500 flex items-center justify-center shadow-sm shadow-emerald-500/20 text-white">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2M3.6 9h16.8M3.6 15h16.8" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Find City by Time</h1>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Reverse Time Zone & City Finder from Local Clock Times</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Share URL, GitHub-ready Info, Theme Toggle -->
+      <div class="flex items-center gap-2">
+        <!-- Share Lookup Link Button -->
+        <button id="shareUrlBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition-colors" title="Copy shareable link with current time settings">
+          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+          <span id="shareUrlBtnText">Share Lookup</span>
+        </button>
+
+        <!-- Theme Toggle Button -->
+        <button id="themeToggleBtn" type="button" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition-colors" aria-label="Toggle color theme" title="Toggle Dark / Light Mode">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Control Panel: Known City Time vs Unknown City Time -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- Card 1: Known City & Time (Reference Anchor, Default: Dhaka) -->
+      <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm flex flex-col justify-between relative">
+        <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div class="h-1 w-full bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+        </div>
+
+        <div>
+          <!-- Card Header -->
+          <div class="flex items-center justify-between gap-2 mb-4 min-h-[28px]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Known City &amp; Time (Anchor)</h2>
+            </div>
+
+            <!-- Live Sync Controls -->
+            <div class="flex items-center gap-1.5">
+              <button id="liveClockToggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" title="Toggle live real-time clock vs manual timestamp">
+                <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <span id="liveClockText">Live Now</span>
+              </button>
+              <button id="syncNowBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Reset Known City clock to exact current live time">
+                Sync
+              </button>
+            </div>
+          </div>
+
+          <!-- Searchable Known City Selector -->
+          <div class="mb-4 relative" id="knownCityDropdownWrapper">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="knownCityTrigger" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Reference City / Time Zone</label>
+              <span id="knownCatalogCount" class="text-[10px] font-mono text-slate-400 dark:text-slate-500">240+ cities · 450+ zones</span>
+            </div>
+            <button id="knownCityTrigger" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-950/80 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="knownCityFlag" class="text-lg leading-none select-none">🇧🇩</span>
+                <div class="truncate">
+                  <div class="text-sm font-semibold text-slate-900 dark:text-white truncate" id="knownCityLabel">Dhaka, Bangladesh</div>
+                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate" id="knownCitySublabel">Asia/Dhaka · UTC+06:00</div>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <!-- Dropdown Menu -->
+            <div id="knownCityMenu" class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+              <div class="p-2 border-b border-slate-100 dark:border-slate-800">
+                <div class="relative">
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+                  </svg>
+                  <input id="knownCitySearchInput" type="text" placeholder="Search 450+ cities, countries, or UTC offsets..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500" autocomplete="off" />
+                </div>
+              </div>
+              <div id="knownCityList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12-Hour Time Picker for Known City -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Known City Time (12-Hour)</span>
+            <span id="known24hPreview" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">15:43 (24h)</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950/90 p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+            <!-- Hour Box -->
+            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
+              <button type="button" data-step="known-hour-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Hour">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div class="text-center">
+                <input id="knownHourInput" type="number" min="1" max="12" value="3" aria-label="Known city hour" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-emerald-500" />
+                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">HR</div>
+              </div>
+              <button type="button" data-step="known-hour-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Hour">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+            </div>
+
+            <span class="font-mono text-2xl font-bold text-slate-400 dark:text-slate-600 select-none">:</span>
+
+            <!-- Minute Box -->
+            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
+              <button type="button" data-step="known-min-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Minute">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div class="text-center">
+                <input id="knownMinInput" type="number" min="0" max="59" value="43" aria-label="Known city minute" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-emerald-500" />
+                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">MIN</div>
+              </div>
+              <button type="button" data-step="known-min-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Minute">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+            </div>
+
+            <!-- AM / PM Segmented Button -->
+            <div class="flex flex-col bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-0.5 shrink-0">
+              <button id="knownAmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">AM</button>
+              <button id="knownPmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">PM</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Delta, Swap & Tolerance Bridge -->
+      <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-4 shadow-sm flex flex-col items-center justify-between text-center gap-2">
+        <div class="w-full">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">Precision Mode</span>
+          <div class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800/80">
+            <button type="button" data-tolerance="0" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
+              Exact
+            </button>
+            <button type="button" data-tolerance="5" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
+              ±5 min
+            </button>
+            <button type="button" data-tolerance="15" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
+              ±15m Snap
+            </button>
+          </div>
+        </div>
+
+        <!-- Computed Time Delta Readout -->
+        <div class="py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/60 dark:border-slate-800/80 w-full">
+          <div class="text-[10px] font-mono uppercase text-slate-400">Clock Shift</div>
+          <div id="deltaSummaryBadge" class="font-mono text-sm font-bold text-sky-600 dark:text-sky-400 mt-0.5">-06:00h</div>
+          <div id="matchedZonesCountBadge" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">1 offset matched</div>
+        </div>
+
+        <!-- Swap Anchor & Target Button -->
+        <button id="swapCitiesBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-colors" title="Swap Known City and Target City / Time">
+          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          <span>Swap Sides</span>
+        </button>
+      </div>
+
+      <!-- Card 2: Unknown / Target City & Time (Searchable City OR Reverse Time Input) -->
+      <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm flex flex-col justify-between relative">
+        <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
+          <div class="h-1 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-sky-500"></div>
+        </div>
+
+        <div>
+          <!-- Card Header -->
+          <div class="flex items-center justify-between gap-2 mb-4 min-h-[28px]">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20"></span>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Unknown or Target City &amp; Time</h2>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="clearUnknownCityBtn" type="button" class="hidden px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors" title="Unlock city and return to Mystery Time Finder mode">
+                ✕ Clear City
+              </button>
+              <span id="unknownModeBadge" class="inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                Mystery Clock
+              </span>
+            </div>
+          </div>
+
+          <!-- Searchable Unknown / Target City Selector -->
+          <div class="mb-3 relative" id="unknownCityDropdownWrapper">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="unknownCityTrigger" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Search Target City <span class="text-slate-400 font-normal">(or leave as Mystery to match by clock)</span></label>
+              <div class="flex items-center gap-2">
+                <button type="button" data-shift="-360" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift -6 hours">-6h</button>
+                <button type="button" data-shift="-30" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift -30 mins (India)">-30m</button>
+                <button type="button" data-shift="180" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift +3 hours">+3h</button>
+              </div>
+            </div>
+
+            <button id="unknownCityTrigger" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-950/80 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span id="unknownCityFlag" class="text-lg leading-none select-none">🕵️</span>
+                <div class="truncate">
+                  <div class="text-sm font-semibold text-slate-900 dark:text-white truncate" id="unknownCityLabel">Any Unknown City (Match by Clock Time)</div>
+                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate" id="unknownCitySublabel">Enter local time below or click to search 450+ cities</div>
+                </div>
+              </div>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+              </svg>
+            </button>
+
+            <!-- Unknown / Target City Dropdown Menu -->
+            <div id="unknownCityMenu" class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+              <div class="p-2 border-b border-slate-100 dark:border-slate-800">
+                <div class="relative">
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+                  </svg>
+                  <input id="unknownCitySearchInput" type="text" placeholder="Search city, country, IANA zone, or UTC offset..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500" autocomplete="off" />
+                </div>
+              </div>
+              <div id="unknownCityList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12-Hour Time Picker for Unknown City -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="unknownClockPrompt">What time is it there? (12-Hour)</span>
+            <div class="flex items-center gap-2">
+              <button id="matchKnownTimeBtn" type="button" class="text-[11px] text-sky-500 hover:text-sky-400 font-medium transition-colors">
+                Match Anchor Clock
+              </button>
+              <span id="unknown24hPreview" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">09:43 (24h)</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950/90 p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800">
+            <!-- Hour Box -->
+            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
+              <button type="button" data-step="unknown-hour-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Hour">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div class="text-center">
+                <input id="unknownHourInput" type="number" min="1" max="12" value="9" aria-label="Unknown city hour" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-amber-500" />
+                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">HR</div>
+              </div>
+              <button type="button" data-step="unknown-hour-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Hour">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+            </div>
+
+            <span class="font-mono text-2xl font-bold text-slate-400 dark:text-slate-600 select-none">:</span>
+
+            <!-- Minute Box -->
+            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
+              <button type="button" data-step="unknown-min-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Minute">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <div class="text-center">
+                <input id="unknownMinInput" type="number" min="0" max="59" value="43" aria-label="Unknown city minute" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-amber-500" />
+                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">MIN</div>
+              </div>
+              <button type="button" data-step="unknown-min-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Minute">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              </button>
+            </div>
+
+            <!-- AM / PM Segmented Button -->
+            <div class="flex flex-col bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-0.5 shrink-0">
+              <button id="unknownAmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">AM</button>
+              <button id="unknownPmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">PM</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Direct City-to-City Comparison Telemetry Banner (Visible when a Target City is selected) -->
+    <section id="directComparisonBanner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-500/10 via-sky-500/10 to-amber-500/10 border border-sky-500/30 p-4 sm:p-5 shadow-sm"></section>
+
+    <!-- Interactive Vector World Map Section -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-sm overflow-hidden">
+      <!-- Map Header & Layer Controls -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Interactive Time Zone &amp; City Telemetry Map</h2>
+          </div>
+
+          <!-- Legend Pills -->
+          <div class="hidden md:flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+              <span id="mapLegendKnown">Anchor (Dhaka)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              <span>Matched Cities</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-2 rounded-sm bg-sky-500/25 border border-sky-400/50 inline-block"></span>
+              <span>Matched Offset Band</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Map Toolbar Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="toggleSolarBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 transition-colors" title="Toggle Solar Day/Night Terminator">
+            ☀ Solar Terminator
+          </button>
+          <button id="toggleArcsBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors" title="Toggle Geodesic Connection Arcs">
+            ⌒ Geodesic Arcs
+          </button>
+          <button id="toggleProjectionBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors" title="Switch Map Projection">
+            Projection: <span id="projectionLabel" class="font-mono">Natural Earth</span>
+          </button>
+
+          <!-- Zoom Controls -->
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 ml-1">
+            <button id="zoomInBtn" type="button" class="px-2 py-0.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Zoom In">+</button>
+            <button id="zoomOutBtn" type="button" class="px-2 py-0.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Zoom Out">−</button>
+            <button id="zoomResetBtn" type="button" class="px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Reset Map Zoom">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Canvas Container -->
+      <div id="mapContainer" class="relative w-full aspect-[16/8] min-h-[280px] max-h-[480px] bg-slate-100 dark:bg-[#070d19] overflow-hidden select-none cursor-grab active:cursor-grabbing">
+        <svg id="worldMapSvg" class="w-full h-full block"></svg>
+
+        <!-- Floating Map Tooltip -->
+        <div id="mapTooltip" class="hidden pointer-events-none absolute z-20 max-w-xs rounded-xl bg-slate-900/95 text-white border border-slate-700/90 px-3.5 py-2.5 shadow-xl glass-panel text-xs transition-opacity duration-150">
+          <!-- Populated dynamically on pin hover/click -->
+        </div>
+
+        <!-- Bottom-Left Live Telemetry Status Bar -->
+        <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex flex-wrap items-center gap-2">
+          <div class="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800/90 glass-panel text-[11px] font-mono text-slate-600 dark:text-slate-300 shadow-sm">
+            UTC Reference: <span id="utcClockReadout" class="font-semibold text-sky-600 dark:text-sky-400">09:43 UTC</span>
+          </div>
+          <div id="focusedCityReadout" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 glass-panel text-[11px] font-mono text-amber-700 dark:text-amber-300 shadow-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matched Results Section Header & Filter Bar -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>Possible Cities &amp; Matching Time Zones</span>
+            <span id="totalCitiesBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">0 cities</span>
+          </h2>
+          <p id="resultsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
+            Showing all cities and IANA regions matching your entered clock times. Click any city to focus on map or copy.
+          </p>
+        </div>
+
+        <!-- Filter within matched cities -->
+        <div class="relative w-full sm:w-64">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
+          </svg>
+          <input id="filterMatchedInput" type="text" placeholder="Filter matched cities or countries..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+        </div>
+      </div>
+
+      <!-- Dynamic Matched Offset Cards Container -->
+      <div id="resultsContainer" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl border border-slate-700 dark:border-slate-200 text-xs font-medium">
+      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastText">Copied to clipboard</span>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      /********************************************************************
+       * 1. MASSIVELY EXPANDED GLOBAL CITIES DATABASE (240+ Geo-Referenced Hubs)
+       *    Covers every continent, country, and fractional UTC offset (:30/:45)
+       ********************************************************************/
+      const CURATED_CITIES = [
+        // SOUTH ASIA (Default Anchor: Dhaka)
+        { id: 'dhaka', name: 'Dhaka', country: 'Bangladesh', flag: '🇧🇩', tz: 'Asia/Dhaka', lat: 23.8103, lon: 90.4125 },
+        { id: 'chittagong', name: 'Chattogram', country: 'Bangladesh', flag: '🇧🇩', tz: 'Asia/Dhaka', lat: 22.3569, lon: 91.7832 },
+        { id: 'sylhet', name: 'Sylhet', country: 'Bangladesh', flag: '🇧🇩', tz: 'Asia/Dhaka', lat: 24.8949, lon: 91.8687 },
+        { id: 'khulna', name: 'Khulna', country: 'Bangladesh', flag: '🇧🇩', tz: 'Asia/Dhaka', lat: 22.8456, lon: 89.5403 },
+        { id: 'rajshahi', name: 'Rajshahi', country: 'Bangladesh', flag: '🇧🇩', tz: 'Asia/Dhaka', lat: 24.3745, lon: 88.6042 },
+        { id: 'kolkata', name: 'Kolkata', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 22.5726, lon: 88.3639 },
+        { id: 'mumbai', name: 'Mumbai', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 19.0760, lon: 72.8777 },
+        { id: 'new_delhi', name: 'New Delhi', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 28.6139, lon: 77.2090 },
+        { id: 'bengaluru', name: 'Bengaluru', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 12.9716, lon: 77.5946 },
+        { id: 'chennai', name: 'Chennai', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 13.0827, lon: 80.2707 },
+        { id: 'hyderabad', name: 'Hyderabad', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 17.3850, lon: 78.4867 },
+        { id: 'ahmedabad', name: 'Ahmedabad', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 23.0225, lon: 72.5714 },
+        { id: 'pune', name: 'Pune', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 18.5204, lon: 73.8567 },
+        { id: 'guwahati', name: 'Guwahati', country: 'India', flag: '🇮🇳', tz: 'Asia/Kolkata', lat: 26.1445, lon: 91.7362 },
+        { id: 'colombo', name: 'Colombo', country: 'Sri Lanka', flag: '🇱🇰', tz: 'Asia/Colombo', lat: 6.9271, lon: 79.8612 },
+        { id: 'kathmandu', name: 'Kathmandu', country: 'Nepal', flag: '🇳🇵', tz: 'Asia/Kathmandu', lat: 27.7172, lon: 85.3240 },
+        { id: 'pokhara', name: 'Pokhara', country: 'Nepal', flag: '🇳🇵', tz: 'Asia/Kathmandu', lat: 28.2096, lon: 83.9856 },
+        { id: 'thimphu', name: 'Thimphu', country: 'Bhutan', flag: '🇧🇹', tz: 'Asia/Thimphu', lat: 27.4728, lon: 89.6393 },
+        { id: 'karachi', name: 'Karachi', country: 'Pakistan', flag: '🇵🇰', tz: 'Asia/Karachi', lat: 24.8607, lon: 67.0011 },
+        { id: 'lahore', name: 'Lahore', country: 'Pakistan', flag: '🇵🇰', tz: 'Asia/Karachi', lat: 31.5204, lon: 74.3587 },
+        { id: 'islamabad', name: 'Islamabad', country: 'Pakistan', flag: '🇵🇰', tz: 'Asia/Karachi', lat: 33.6844, lon: 73.0479 },
+        { id: 'male', name: 'Malé', country: 'Maldives', flag: '🇲🇻', tz: 'Indian/Maldives', lat: 4.1755, lon: 73.5093 },
+        { id: 'kabul', name: 'Kabul', country: 'Afghanistan', flag: '🇦🇫', tz: 'Asia/Kabul', lat: 34.5553, lon: 69.2075 },
+
+        // CENTRAL ASIA
+        { id: 'tashkent', name: 'Tashkent', country: 'Uzbekistan', flag: '🇺🇿', tz: 'Asia/Tashkent', lat: 41.2995, lon: 69.2401 },
+        { id: 'samarkand', name: 'Samarkand', country: 'Uzbekistan', flag: '🇺🇿', tz: 'Asia/Samarkand', lat: 39.6270, lon: 66.9750 },
+        { id: 'almaty', name: 'Almaty', country: 'Kazakhstan', flag: '🇰🇿', tz: 'Asia/Almaty', lat: 43.2220, lon: 76.8512 },
+        { id: 'astana', name: 'Astana', country: 'Kazakhstan', flag: '🇰🇿', tz: 'Asia/Almaty', lat: 51.1694, lon: 71.4491 },
+        { id: 'bishkek', name: 'Bishkek', country: 'Kyrgyzstan', flag: '🇰🇬', tz: 'Asia/Bishkek', lat: 42.8746, lon: 74.5698 },
+        { id: 'dushanbe', name: 'Dushanbe', country: 'Tajikistan', flag: '🇹🇯', tz: 'Asia/Dushanbe', lat: 38.5598, lon: 68.7870 },
+        { id: 'ashgabat', name: 'Ashgabat', country: 'Turkmenistan', flag: '🇹🇲', tz: 'Asia/Ashgabat', lat: 37.9601, lon: 58.3261 },
+
+        // SOUTHEAST ASIA
+        { id: 'yangon', name: 'Yangon', country: 'Myanmar', flag: '🇲🇲', tz: 'Asia/Yangon', lat: 16.8409, lon: 96.1735 },
+        { id: 'naypyidaw', name: 'Naypyidaw', country: 'Myanmar', flag: '🇲🇲', tz: 'Asia/Yangon', lat: 19.7633, lon: 96.0785 },
+        { id: 'bangkok', name: 'Bangkok', country: 'Thailand', flag: '🇹🇭', tz: 'Asia/Bangkok', lat: 13.7563, lon: 100.5018 },
+        { id: 'chiang_mai', name: 'Chiang Mai', country: 'Thailand', flag: '🇹🇭', tz: 'Asia/Bangkok', lat: 18.7883, lon: 98.9853 },
+        { id: 'phuket', name: 'Phuket', country: 'Thailand', flag: '🇹🇭', tz: 'Asia/Bangkok', lat: 7.8804, lon: 98.3923 },
+        { id: 'hanoi', name: 'Hanoi', country: 'Vietnam', flag: '🇻🇳', tz: 'Asia/Bangkok', lat: 21.0285, lon: 105.8542 },
+        { id: 'ho_chi_minh', name: 'Ho Chi Minh City', country: 'Vietnam', flag: '🇻🇳', tz: 'Asia/Ho_Chi_Minh', lat: 10.8231, lon: 106.6297 },
+        { id: 'da_nang', name: 'Da Nang', country: 'Vietnam', flag: '🇻🇳', tz: 'Asia/Ho_Chi_Minh', lat: 16.0544, lon: 108.2022 },
+        { id: 'phnom_penh', name: 'Phnom Penh', country: 'Cambodia', flag: '🇰🇭', tz: 'Asia/Phnom_Penh', lat: 11.5564, lon: 104.9282 },
+        { id: 'vientiane', name: 'Vientiane', country: 'Laos', flag: '🇱🇦', tz: 'Asia/Vientiane', lat: 17.9757, lon: 102.6331 },
+        { id: 'kuala_lumpur', name: 'Kuala Lumpur', country: 'Malaysia', flag: '🇲🇾', tz: 'Asia/Kuala_Lumpur', lat: 3.1390, lon: 101.6869 },
+        { id: 'penang', name: 'George Town (Penang)', country: 'Malaysia', flag: '🇲🇾', tz: 'Asia/Kuala_Lumpur', lat: 5.4141, lon: 100.3288 },
+        { id: 'kuching', name: 'Kuching', country: 'Malaysia', flag: '🇲🇾', tz: 'Asia/Kuching', lat: 1.5533, lon: 110.3592 },
+        { id: 'singapore', name: 'Singapore', country: 'Singapore', flag: '🇸🇬', tz: 'Asia/Singapore', lat: 1.3521, lon: 103.8198 },
+        { id: 'bandar_seri', name: 'Bandar Seri Begawan', country: 'Brunei', flag: '🇧🇳', tz: 'Asia/Brunei', lat: 4.9031, lon: 114.9398 },
+        { id: 'jakarta', name: 'Jakarta', country: 'Indonesia', flag: '🇮🇩', tz: 'Asia/Jakarta', lat: -6.2088, lon: 106.8456 },
+        { id: 'surabaya', name: 'Surabaya', country: 'Indonesia', flag: '🇮🇩', tz: 'Asia/Jakarta', lat: -7.2575, lon: 112.7521 },
+        { id: 'denpasar', name: 'Bali (Denpasar)', country: 'Indonesia', flag: '🇮🇩', tz: 'Asia/Makassar', lat: -8.6705, lon: 115.2126 },
+        { id: 'makassar', name: 'Makassar', country: 'Indonesia', flag: '🇮🇩', tz: 'Asia/Makassar', lat: -5.1477, lon: 119.4327 },
+        { id: 'jayapura', name: 'Jayapura', country: 'Indonesia', flag: '🇮🇩', tz: 'Asia/Jayapura', lat: -2.5337, lon: 140.7181 },
+        { id: 'manila', name: 'Manila', country: 'Philippines', flag: '🇵🇭', tz: 'Asia/Manila', lat: 14.5995, lon: 120.9842 },
+        { id: 'cebu', name: 'Cebu City', country: 'Philippines', flag: '🇵🇭', tz: 'Asia/Manila', lat: 10.3157, lon: 123.8854 },
+        { id: 'dili', name: 'Dili', country: 'Timor-Leste', flag: '🇹🇱', tz: 'Asia/Dili', lat: -8.5569, lon: 125.5603 },
+
+        // EAST ASIA
+        { id: 'beijing', name: 'Beijing', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 39.9042, lon: 116.4074 },
+        { id: 'shanghai', name: 'Shanghai', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 31.2304, lon: 121.4737 },
+        { id: 'shenzhen', name: 'Shenzhen', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 22.5431, lon: 114.0579 },
+        { id: 'guangzhou', name: 'Guangzhou', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 23.1291, lon: 113.2644 },
+        { id: 'chengdu', name: 'Chengdu', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 30.5728, lon: 104.0668 },
+        { id: 'chongqing', name: 'Chongqing', country: 'China', flag: '🇨🇳', tz: 'Asia/Shanghai', lat: 29.4316, lon: 106.9123 },
+        { id: 'urumqi', name: 'Ürümqi', country: 'China', flag: '🇨🇳', tz: 'Asia/Urumqi', lat: 43.8256, lon: 87.6168 },
+        { id: 'hong_kong', name: 'Hong Kong', country: 'China', flag: '🇭🇰', tz: 'Asia/Hong_Kong', lat: 22.3193, lon: 114.1694 },
+        { id: 'macau', name: 'Macau', country: 'China', flag: '🇲🇴', tz: 'Asia/Macau', lat: 22.1987, lon: 113.5439 },
+        { id: 'taipei', name: 'Taipei', country: 'Taiwan', flag: '🇹🇼', tz: 'Asia/Taipei', lat: 25.0330, lon: 121.5654 },
+        { id: 'kaohsiung', name: 'Kaohsiung', country: 'Taiwan', flag: '🇹🇼', tz: 'Asia/Taipei', lat: 22.6273, lon: 120.3014 },
+        { id: 'ulaanbaatar', name: 'Ulaanbaatar', country: 'Mongolia', flag: '🇲🇳', tz: 'Asia/Ulaanbaatar', lat: 47.8864, lon: 106.9057 },
+        { id: 'hovd', name: 'Khovd', country: 'Mongolia', flag: '🇲🇳', tz: 'Asia/Hovd', lat: 48.0056, lon: 91.6419 },
+        { id: 'tokyo', name: 'Tokyo', country: 'Japan', flag: '🇯🇵', tz: 'Asia/Tokyo', lat: 35.6762, lon: 139.6503 },
+        { id: 'osaka', name: 'Osaka', country: 'Japan', flag: '🇯🇵', tz: 'Asia/Tokyo', lat: 34.6937, lon: 135.5023 },
+        { id: 'sapporo', name: 'Sapporo', country: 'Japan', flag: '🇯🇵', tz: 'Asia/Tokyo', lat: 43.0618, lon: 141.3545 },
+        { id: 'fukuoka', name: 'Fukuoka', country: 'Japan', flag: '🇯🇵', tz: 'Asia/Tokyo', lat: 33.5902, lon: 130.4017 },
+        { id: 'seoul', name: 'Seoul', country: 'South Korea', flag: '🇰🇷', tz: 'Asia/Seoul', lat: 37.5665, lon: 126.9780 },
+        { id: 'busan', name: 'Busan', country: 'South Korea', flag: '🇰🇷', tz: 'Asia/Seoul', lat: 35.1796, lon: 129.0756 },
+        { id: 'pyongyang', name: 'Pyongyang', country: 'North Korea', flag: '🇰🇵', tz: 'Asia/Pyongyang', lat: 39.0392, lon: 125.7625 },
+
+        // MIDDLE EAST & CAUCASUS
+        { id: 'dubai', name: 'Dubai', country: 'United Arab Emirates', flag: '🇦🇪', tz: 'Asia/Dubai', lat: 25.2048, lon: 55.2708 },
+        { id: 'abu_dhabi', name: 'Abu Dhabi', country: 'United Arab Emirates', flag: '🇦🇪', tz: 'Asia/Dubai', lat: 24.4539, lon: 54.3773 },
+        { id: 'muscat', name: 'Muscat', country: 'Oman', flag: '🇴🇲', tz: 'Asia/Muscat', lat: 23.5880, lon: 58.3829 },
+        { id: 'doha', name: 'Doha', country: 'Qatar', flag: '🇶🇦', tz: 'Asia/Qatar', lat: 25.2854, lon: 51.5310 },
+        { id: 'manama', name: 'Manama', country: 'Bahrain', flag: '🇧🇭', tz: 'Asia/Bahrain', lat: 26.2285, lon: 50.5860 },
+        { id: 'kuwait_city', name: 'Kuwait City', country: 'Kuwait', flag: '🇰🇼', tz: 'Asia/Kuwait', lat: 29.3759, lon: 47.9774 },
+        { id: 'riyadh', name: 'Riyadh', country: 'Saudi Arabia', flag: '🇸🇦', tz: 'Asia/Riyadh', lat: 24.7136, lon: 46.6753 },
+        { id: 'jeddah', name: 'Jeddah', country: 'Saudi Arabia', flag: '🇸🇦', tz: 'Asia/Riyadh', lat: 21.5433, lon: 39.1728 },
+        { id: 'mecca', name: 'Makkah', country: 'Saudi Arabia', flag: '🇸🇦', tz: 'Asia/Riyadh', lat: 21.3891, lon: 39.8579 },
+        { id: 'sanaa', name: "Sana'a", country: 'Yemen', flag: '🇾🇪', tz: 'Asia/Aden', lat: 15.3694, lon: 44.1910 },
+        { id: 'tehran', name: 'Tehran', country: 'Iran', flag: '🇮🇷', tz: 'Asia/Tehran', lat: 35.6892, lon: 51.3890 },
+        { id: 'isfahan', name: 'Isfahan', country: 'Iran', flag: '🇮🇷', tz: 'Asia/Tehran', lat: 32.6546, lon: 51.6680 },
+        { id: 'baghdad', name: 'Baghdad', country: 'Iraq', flag: '🇮🇶', tz: 'Asia/Baghdad', lat: 33.3152, lon: 44.3661 },
+        { id: 'amman', name: 'Amman', country: 'Jordan', flag: '🇯🇴', tz: 'Asia/Amman', lat: 31.9454, lon: 35.9284 },
+        { id: 'beirut', name: 'Beirut', country: 'Lebanon', flag: '🇱🇧', tz: 'Asia/Beirut', lat: 33.8938, lon: 35.5018 },
+        { id: 'damascus', name: 'Damascus', country: 'Syria', flag: '🇸🇾', tz: 'Asia/Damascus', lat: 33.5138, lon: 36.2765 },
+        { id: 'jerusalem', name: 'Jerusalem', country: 'Israel', flag: '🇮🇱', tz: 'Asia/Jerusalem', lat: 31.7683, lon: 35.2137 },
+        { id: 'tel_aviv', name: 'Tel Aviv', country: 'Israel', flag: '🇮🇱', tz: 'Asia/Jerusalem', lat: 32.0853, lon: 34.7818 },
+        { id: 'gaza', name: 'Gaza', country: 'Palestine', flag: '🇵🇸', tz: 'Asia/Gaza', lat: 31.5017, lon: 34.4668 },
+        { id: 'baku', name: 'Baku', country: 'Azerbaijan', flag: '🇦🇿', tz: 'Asia/Baku', lat: 40.4093, lon: 49.8671 },
+        { id: 'tbilisi', name: 'Tbilisi', country: 'Georgia', flag: '🇬🇪', tz: 'Asia/Tbilisi', lat: 41.7151, lon: 44.8271 },
+        { id: 'yerevan', name: 'Yerevan', country: 'Armenia', flag: '🇦🇲', tz: 'Asia/Yerevan', lat: 40.1792, lon: 44.4991 },
+
+        // EUROPE & RUSSIA
+        { id: 'london', name: 'London', country: 'United Kingdom', flag: '🇬🇧', tz: 'Europe/London', lat: 51.5074, lon: -0.1278 },
+        { id: 'edinburgh', name: 'Edinburgh', country: 'United Kingdom', flag: '🇬🇧', tz: 'Europe/London', lat: 55.9533, lon: -3.1883 },
+        { id: 'manchester', name: 'Manchester', country: 'United Kingdom', flag: '🇬🇧', tz: 'Europe/London', lat: 53.4808, lon: -2.2426 },
+        { id: 'belfast', name: 'Belfast', country: 'United Kingdom', flag: '🇬🇧', tz: 'Europe/London', lat: 54.5973, lon: -5.9301 },
+        { id: 'dublin', name: 'Dublin', country: 'Ireland', flag: '🇮🇪', tz: 'Europe/Dublin', lat: 53.3498, lon: -6.2603 },
+        { id: 'lisbon', name: 'Lisbon', country: 'Portugal', flag: '🇵🇹', tz: 'Europe/Lisbon', lat: 38.7223, lon: -9.1393 },
+        { id: 'porto', name: 'Porto', country: 'Portugal', flag: '🇵🇹', tz: 'Europe/Lisbon', lat: 41.1579, lon: -8.6291 },
+        { id: 'azores', name: 'Ponta Delgada (Azores)', country: 'Portugal', flag: '🇵🇹', tz: 'Atlantic/Azores', lat: 37.7412, lon: -25.6756 },
+        { id: 'reykjavik', name: 'Reykjavik', country: 'Iceland', flag: '🇮🇸', tz: 'Atlantic/Reykjavik', lat: 64.1466, lon: -21.9426 },
+        { id: 'madrid', name: 'Madrid', country: 'Spain', flag: '🇪🇸', tz: 'Europe/Madrid', lat: 40.4168, lon: -3.7038 },
+        { id: 'barcelona', name: 'Barcelona', country: 'Spain', flag: '🇪🇸', tz: 'Europe/Madrid', lat: 41.3874, lon: 2.1686 },
+        { id: 'canary', name: 'Las Palmas (Canary Is.)', country: 'Spain', flag: '🇪🇸', tz: 'Atlantic/Canary', lat: 28.1235, lon: -15.4363 },
+        { id: 'paris', name: 'Paris', country: 'France', flag: '🇫🇷', tz: 'Europe/Paris', lat: 48.8566, lon: 2.3522 },
+        { id: 'lyon', name: 'Lyon', country: 'France', flag: '🇫🇷', tz: 'Europe/Paris', lat: 45.7640, lon: 4.8357 },
+        { id: 'brussels', name: 'Brussels', country: 'Belgium', flag: '🇧🇪', tz: 'Europe/Brussels', lat: 50.8503, lon: 4.3517 },
+        { id: 'amsterdam', name: 'Amsterdam', country: 'Netherlands', flag: '🇳🇱', tz: 'Europe/Amsterdam', lat: 52.3676, lon: 4.9041 },
+        { id: 'luxembourg', name: 'Luxembourg', country: 'Luxembourg', flag: '🇱🇺', tz: 'Europe/Luxembourg', lat: 49.6116, lon: 6.1319 },
+        { id: 'berlin', name: 'Berlin', country: 'Germany', flag: '🇩🇪', tz: 'Europe/Berlin', lat: 52.5200, lon: 13.4050 },
+        { id: 'munich', name: 'Munich', country: 'Germany', flag: '🇩🇪', tz: 'Europe/Berlin', lat: 48.1351, lon: 11.5820 },
+        { id: 'frankfurt', name: 'Frankfurt', country: 'Germany', flag: '🇩🇪', tz: 'Europe/Berlin', lat: 50.1109, lon: 8.6821 },
+        { id: 'zurich', name: 'Zurich', country: 'Switzerland', flag: '🇨🇭', tz: 'Europe/Zurich', lat: 47.3769, lon: 8.5417 },
+        { id: 'geneva', name: 'Geneva', country: 'Switzerland', flag: '🇨🇭', tz: 'Europe/Zurich', lat: 46.2044, lon: 6.1432 },
+        { id: 'vienna', name: 'Vienna', country: 'Austria', flag: '🇦🇹', tz: 'Europe/Vienna', lat: 48.2082, lon: 16.3738 },
+        { id: 'rome', name: 'Rome', country: 'Italy', flag: '🇮🇹', tz: 'Europe/Rome', lat: 41.9028, lon: 12.4964 },
+        { id: 'milan', name: 'Milan', country: 'Italy', flag: '🇮🇹', tz: 'Europe/Rome', lat: 45.4642, lon: 9.1900 },
+        { id: 'prague', name: 'Prague', country: 'Czechia', flag: '🇨🇿', tz: 'Europe/Prague', lat: 50.0755, lon: 14.4378 },
+        { id: 'warsaw', name: 'Warsaw', country: 'Poland', flag: '🇵🇱', tz: 'Europe/Warsaw', lat: 52.2297, lon: 21.0122 },
+        { id: 'krakow', name: 'Kraków', country: 'Poland', flag: '🇵🇱', tz: 'Europe/Warsaw', lat: 50.0647, lon: 19.9450 },
+        { id: 'budapest', name: 'Budapest', country: 'Hungary', flag: '🇭🇺', tz: 'Europe/Budapest', lat: 47.4979, lon: 19.0402 },
+        { id: 'bratislava', name: 'Bratislava', country: 'Slovakia', flag: '🇸🇰', tz: 'Europe/Bratislava', lat: 48.1486, lon: 17.1077 },
+        { id: 'ljubljana', name: 'Ljubljana', country: 'Slovenia', flag: '🇸🇮', tz: 'Europe/Ljubljana', lat: 46.0569, lon: 14.5058 },
+        { id: 'zagreb', name: 'Zagreb', country: 'Croatia', flag: '🇭🇷', tz: 'Europe/Zagreb', lat: 45.8150, lon: 15.9819 },
+        { id: 'belgrade', name: 'Belgrade', country: 'Serbia', flag: '🇷🇸', tz: 'Europe/Belgrade', lat: 44.7866, lon: 20.4489 },
+        { id: 'sarajevo', name: 'Sarajevo', country: 'Bosnia & Herzegovina', flag: '🇧🇦', tz: 'Europe/Sarajevo', lat: 43.8563, lon: 18.4131 },
+        { id: 'skopje', name: 'Skopje', country: 'North Macedonia', flag: '🇲🇰', tz: 'Europe/Skopje', lat: 41.9981, lon: 21.4254 },
+        { id: 'tirana', name: 'Tirana', country: 'Albania', flag: '🇦🇱', tz: 'Europe/Tirane', lat: 41.3275, lon: 19.8187 },
+        { id: 'oslo', name: 'Oslo', country: 'Norway', flag: '🇳🇴', tz: 'Europe/Oslo', lat: 59.9139, lon: 10.7522 },
+        { id: 'stockholm', name: 'Stockholm', country: 'Sweden', flag: '🇸🇪', tz: 'Europe/Stockholm', lat: 59.3293, lon: 18.0686 },
+        { id: 'copenhagen', name: 'Copenhagen', country: 'Denmark', flag: '🇩🇰', tz: 'Europe/Copenhagen', lat: 55.6761, lon: 12.5683 },
+        { id: 'helsinki', name: 'Helsinki', country: 'Finland', flag: '🇫🇮', tz: 'Europe/Helsinki', lat: 60.1699, lon: 24.9384 },
+        { id: 'tallinn', name: 'Tallinn', country: 'Estonia', flag: '🇪🇪', tz: 'Europe/Tallinn', lat: 59.4370, lon: 24.7536 },
+        { id: 'riga', name: 'Riga', country: 'Latvia', flag: '🇱🇻', tz: 'Europe/Riga', lat: 56.9496, lon: 24.1052 },
+        { id: 'vilnius', name: 'Vilnius', country: 'Lithuania', flag: '🇱🇹', tz: 'Europe/Vilnius', lat: 54.6872, lon: 25.2797 },
+        { id: 'athens', name: 'Athens', country: 'Greece', flag: '🇬🇷', tz: 'Europe/Athens', lat: 37.9838, lon: 23.7275 },
+        { id: 'bucharest', name: 'Bucharest', country: 'Romania', flag: '🇷🇴', tz: 'Europe/Bucharest', lat: 44.4268, lon: 26.1025 },
+        { id: 'sofia', name: 'Sofia', country: 'Bulgaria', flag: '🇧🇬', tz: 'Europe/Sofia', lat: 42.6977, lon: 23.3219 },
+        { id: 'chisinau', name: 'Chișinău', country: 'Moldova', flag: '🇲🇩', tz: 'Europe/Chisinau', lat: 47.0105, lon: 28.8638 },
+        { id: 'kyiv', name: 'Kyiv', country: 'Ukraine', flag: '🇺🇦', tz: 'Europe/Kyiv', lat: 50.4501, lon: 30.5234 },
+        { id: 'odesa', name: 'Odesa', country: 'Ukraine', flag: '🇺🇦', tz: 'Europe/Kyiv', lat: 46.4825, lon: 30.7233 },
+        { id: 'nicosia', name: 'Nicosia', country: 'Cyprus', flag: '🇨🇾', tz: 'Asia/Nicosia', lat: 35.1856, lon: 33.3823 },
+        { id: 'istanbul', name: 'Istanbul', country: 'Turkey', flag: '🇹🇷', tz: 'Europe/Istanbul', lat: 41.0082, lon: 28.9784 },
+        { id: 'ankara', name: 'Ankara', country: 'Turkey', flag: '🇹🇷', tz: 'Europe/Istanbul', lat: 39.9334, lon: 32.8597 },
+        { id: 'minsk', name: 'Minsk', country: 'Belarus', flag: '🇧🇾', tz: 'Europe/Minsk', lat: 53.9006, lon: 27.5590 },
+        { id: 'kaliningrad', name: 'Kaliningrad', country: 'Russia', flag: '🇷🇺', tz: 'Europe/Kaliningrad', lat: 54.7104, lon: 20.4522 },
+        { id: 'moscow', name: 'Moscow', country: 'Russia', flag: '🇷🇺', tz: 'Europe/Moscow', lat: 55.7558, lon: 37.6173 },
+        { id: 'st_petersburg', name: 'St. Petersburg', country: 'Russia', flag: '🇷🇺', tz: 'Europe/Moscow', lat: 59.9311, lon: 30.3609 },
+        { id: 'samara', name: 'Samara', country: 'Russia', flag: '🇷🇺', tz: 'Europe/Samara', lat: 53.1959, lon: 50.1002 },
+        { id: 'yekaterinburg', name: 'Yekaterinburg', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Yekaterinburg', lat: 56.8389, lon: 60.6057 },
+        { id: 'omsk', name: 'Omsk', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Omsk', lat: 54.9885, lon: 73.3242 },
+        { id: 'novosibirsk', name: 'Novosibirsk', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Novosibirsk', lat: 55.0084, lon: 82.9357 },
+        { id: 'irkutsk', name: 'Irkutsk', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Irkutsk', lat: 52.2870, lon: 104.3050 },
+        { id: 'yakutsk', name: 'Yakutsk', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Yakutsk', lat: 62.0355, lon: 129.6755 },
+        { id: 'vladivostok', name: 'Vladivostok', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Vladivostok', lat: 43.1155, lon: 131.8855 },
+        { id: 'magadan', name: 'Magadan', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Magadan', lat: 59.5612, lon: 150.8301 },
+        { id: 'kamchatka', name: 'Petropavlovsk-Kamchatsky', country: 'Russia', flag: '🇷🇺', tz: 'Asia/Kamchatka', lat: 53.0245, lon: 158.6436 },
+
+        // AFRICA
+        { id: 'cairo', name: 'Cairo', country: 'Egypt', flag: '🇪🇬', tz: 'Africa/Cairo', lat: 30.0444, lon: 31.2357 },
+        { id: 'alexandria', name: 'Alexandria', country: 'Egypt', flag: '🇪🇬', tz: 'Africa/Cairo', lat: 31.2001, lon: 29.9187 },
+        { id: 'tripoli', name: 'Tripoli', country: 'Libya', flag: '🇱🇾', tz: 'Africa/Tripoli', lat: 32.8872, lon: 13.1913 },
+        { id: 'tunis', name: 'Tunis', country: 'Tunisia', flag: '🇹🇳', tz: 'Africa/Tunis', lat: 36.8065, lon: 10.1815 },
+        { id: 'algiers', name: 'Algiers', country: 'Algeria', flag: '🇩🇿', tz: 'Africa/Algiers', lat: 36.7538, lon: 3.0588 },
+        { id: 'casablanca', name: 'Casablanca', country: 'Morocco', flag: '🇲🇦', tz: 'Africa/Casablanca', lat: 33.5731, lon: -7.5898 },
+        { id: 'marrakesh', name: 'Marrakesh', country: 'Morocco', flag: '🇲🇦', tz: 'Africa/Casablanca', lat: 31.6295, lon: -7.9811 },
+        { id: 'lagos', name: 'Lagos', country: 'Nigeria', flag: '🇳🇬', tz: 'Africa/Lagos', lat: 6.5244, lon: 3.3792 },
+        { id: 'abuja', name: 'Abuja', country: 'Nigeria', flag: '🇳🇬', tz: 'Africa/Lagos', lat: 9.0765, lon: 7.3986 },
+        { id: 'accra', name: 'Accra', country: 'Ghana', flag: '🇬🇭', tz: 'Africa/Accra', lat: 5.6037, lon: -0.1870 },
+        { id: 'abidjan', name: 'Abidjan', country: "Côte d'Ivoire", flag: '🇨🇮', tz: 'Africa/Abidjan', lat: 5.3600, lon: -4.0083 },
+        { id: 'dakar', name: 'Dakar', country: 'Senegal', flag: '🇸🇳', tz: 'Africa/Dakar', lat: 14.7167, lon: -17.4677 },
+        { id: 'bamako', name: 'Bamako', country: 'Mali', flag: '🇲🇱', tz: 'Africa/Bamako', lat: 12.6392, lon: -8.0029 },
+        { id: 'nouakchott', name: 'Nouakchott', country: ' Mauritania', flag: '🇲🇷', tz: 'Africa/Nouakchott', lat: 18.0735, lon: -15.9582 },
+        { id: 'cape_verde', name: 'Praia', country: 'Cabo Verde', flag: '🇨🇻', tz: 'Atlantic/Cape_Verde', lat: 14.9330, lon: -23.5133 },
+        { id: 'khartoum', name: 'Khartoum', country: 'Sudan', flag: '🇸🇩', tz: 'Africa/Khartoum', lat: 15.5007, lon: 32.5599 },
+        { id: 'juba', name: 'Juba', country: 'South Sudan', flag: '🇸🇸', tz: 'Africa/Juba', lat: 4.8594, lon: 31.5713 },
+        { id: 'addis_ababa', name: 'Addis Ababa', country: 'Ethiopia', flag: '🇪🇹', tz: 'Africa/Addis_Ababa', lat: 9.0320, lon: 38.7469 },
+        { id: 'nairobi', name: 'Nairobi', country: 'Kenya', flag: '🇰🇪', tz: 'Africa/Nairobi', lat: -1.2921, lon: 36.8219 },
+        { id: 'mombasa', name: 'Mombasa', country: 'Kenya', flag: '🇰🇪', tz: 'Africa/Nairobi', lat: -4.0435, lon: 39.6682 },
+        { id: 'dar_es_salaam', name: 'Dar es Salaam', country: 'Tanzania', flag: '🇹🇿', tz: 'Africa/Dar_es_Salaam', lat: -6.7924, lon: 39.2083 },
+        { id: 'kampala', name: 'Kampala', country: 'Uganda', flag: '🇺🇬', tz: 'Africa/Kampala', lat: 0.3476, lon: 32.5825 },
+        { id: 'kigali', name: 'Kigali', country: 'Rwanda', flag: '🇷🇼', tz: 'Africa/Kigali', lat: -1.9441, lon: 30.0619 },
+        { id: 'mogadishu', name: 'Mogadishu', country: 'Somalia', flag: '🇸🇴', tz: 'Africa/Mogadishu', lat: 2.0469, lon: 45.3182 },
+        { id: 'djibouti', name: 'Djibouti', country: 'Djibouti', flag: '🇩🇯', tz: 'Africa/Djibouti', lat: 11.5721, lon: 43.1456 },
+        { id: 'kinshasa', name: 'Kinshasa', country: 'DR Congo', flag: '🇨🇩', tz: 'Africa/Kinshasa', lat: -4.4419, lon: 15.2663 },
+        { id: 'lubumbashi', name: 'Lubumbashi', country: 'DR Congo', flag: '🇨🇩', tz: 'Africa/Lubumbashi', lat: -11.6642, lon: 27.4826 },
+        { id: 'douala', name: 'Douala', country: 'Cameroon', flag: '🇨🇲', tz: 'Africa/Douala', lat: 4.0511, lon: 9.7679 },
+        { id: 'luanda', name: 'Luanda', country: 'Angola', flag: '🇦🇴', tz: 'Africa/Luanda', lat: -8.8390, lon: 13.2894 },
+        { id: 'windhoek', name: 'Windhoek', country: 'Namibia', flag: '🇳🇦', tz: 'Africa/Windhoek', lat: -22.5609, lon: 17.0658 },
+        { id: 'lusaka', name: 'Lusaka', country: 'Zambia', flag: '🇿🇲', tz: 'Africa/Lusaka', lat: -15.3875, lon: 28.3228 },
+        { id: 'harare', name: 'Harare', country: 'Zimbabwe', flag: '🇿🇼', tz: 'Africa/Harare', lat: -17.8252, lon: 31.0335 },
+        { id: 'maputo', name: 'Maputo', country: 'Mozambique', flag: '🇲🇿', tz: 'Africa/Maputo', lat: -25.9692, lon: 32.5732 },
+        { id: 'gaborone', name: 'Gaborone', country: 'Botswana', flag: '🇧🇼', tz: 'Africa/Gaborone', lat: -24.6282, lon: 25.9231 },
+        { id: 'johannesburg', name: 'Johannesburg', country: 'South Africa', flag: '🇿🇦', tz: 'Africa/Johannesburg', lat: -26.2041, lon: 28.0473 },
+        { id: 'cape_town', name: 'Cape Town', country: 'South Africa', flag: '🇿🇦', tz: 'Africa/Johannesburg', lat: -33.9249, lon: 18.4241 },
+        { id: 'durban', name: 'Durban', country: 'South Africa', flag: '🇿🇦', tz: 'Africa/Johannesburg', lat: -29.8587, lon: 31.0218 },
+        { id: 'antananarivo', name: 'Antananarivo', country: 'Madagascar', flag: '🇲🇬', tz: 'Indian/Antananarivo', lat: -18.8792, lon: 47.5079 },
+        { id: 'port_louis', name: 'Port Louis', country: 'Mauritius', flag: '🇲🇺', tz: 'Indian/Mauritius', lat: -20.1609, lon: 57.5012 },
+        { id: 'seychelles', name: 'Victoria', country: 'Seychelles', flag: '🇸🇨', tz: 'Indian/Mahe', lat: -4.6191, lon: 55.4513 },
+
+        // OCEANIA & PACIFIC (Including fractional & extreme offsets)
+        { id: 'perth', name: 'Perth', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Perth', lat: -31.9505, lon: 115.8605 },
+        { id: 'eucla', name: 'Eucla', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Eucla', lat: -31.6767, lon: 128.8853 },
+        { id: 'darwin', name: 'Darwin', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Darwin', lat: -12.4634, lon: 130.8456 },
+        { id: 'adelaide', name: 'Adelaide', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Adelaide', lat: -34.9285, lon: 138.6007 },
+        { id: 'broken_hill', name: 'Broken Hill', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Broken_Hill', lat: -31.9539, lon: 141.4539 },
+        { id: 'brisbane', name: 'Brisbane', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Brisbane', lat: -27.4705, lon: 153.0260 },
+        { id: 'gold_coast', name: 'Gold Coast', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Brisbane', lat: -28.0167, lon: 153.4000 },
+        { id: 'sydney', name: 'Sydney', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Sydney', lat: -33.8688, lon: 151.2093 },
+        { id: 'melbourne', name: 'Melbourne', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Melbourne', lat: -37.8136, lon: 144.9631 },
+        { id: 'canberra', name: 'Canberra', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Sydney', lat: -35.2809, lon: 149.1300 },
+        { id: 'hobart', name: 'Hobart', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Hobart', lat: -42.8821, lon: 147.3272 },
+        { id: 'lord_howe', name: 'Lord Howe Island', country: 'Australia', flag: '🇦🇺', tz: 'Australia/Lord_Howe', lat: -31.5553, lon: 159.0821 },
+        { id: 'port_moresby', name: 'Port Moresby', country: 'Papua New Guinea', flag: '🇵🇬', tz: 'Pacific/Port_Moresby', lat: -9.4438, lon: 147.1803 },
+        { id: 'guam', name: 'Hagåtña (Guam)', country: 'Guam', flag: '🇬🇺', tz: 'Pacific/Guam', lat: 13.4757, lon: 144.7489 },
+        { id: 'noumea', name: 'Nouméa', country: 'New Caledonia', flag: '🇳🇨', tz: 'Pacific/Noumea', lat: -22.2758, lon: 166.4580 },
+        { id: 'honiara', name: 'Honiara', country: 'Solomon Islands', flag: '🇸🇧', tz: 'Pacific/Guadalcanal', lat: -9.4456, lon: 159.9729 },
+        { id: 'port_vila', name: 'Port Vila', country: 'Vanuatu', flag: '🇻🇺', tz: 'Pacific/Efate', lat: -17.7333, lon: 168.3273 },
+        { id: 'auckland', name: 'Auckland', country: 'New Zealand', flag: '🇳🇿', tz: 'Pacific/Auckland', lat: -36.8485, lon: 174.7633 },
+        { id: 'wellington', name: 'Wellington', country: 'New Zealand', flag: '🇳🇿', tz: 'Pacific/Auckland', lat: -41.2865, lon: 174.7762 },
+        { id: 'christchurch', name: 'Christchurch', country: 'New Zealand', flag: '🇳🇿', tz: 'Pacific/Auckland', lat: -43.5321, lon: 172.6362 },
+        { id: 'chatham', name: 'Waitangi (Chatham Is.)', country: 'New Zealand', flag: '🇳🇿', tz: 'Pacific/Chatham', lat: -43.9514, lon: -176.5597 },
+        { id: 'suva', name: 'Suva', country: 'Fiji', flag: '🇫🇯', tz: 'Pacific/Fiji', lat: -18.1416, lon: 178.4419 },
+        { id: 'tarawa', name: 'Tarawa', country: 'Kiribati', flag: '🇰🇮', tz: 'Pacific/Tarawa', lat: 1.4518, lon: 172.9717 },
+        { id: 'majuro', name: 'Majuro', country: 'Marshall Islands', flag: '🇲🇭', tz: 'Pacific/Majuro', lat: 7.0897, lon: 171.3803 },
+        { id: 'nukualofa', name: "Nuku'alofa", country: 'Tonga', flag: '🇹🇴', tz: 'Pacific/Tongatapu', lat: -21.1393, lon: -175.2049 },
+        { id: 'apia', name: 'Apia', country: 'Samoa', flag: '🇼🇸', tz: 'Pacific/Apia', lat: -13.8333, lon: -171.7667 },
+        { id: 'kiritimati', name: 'Kiritimati (Christmas Is.)', country: 'Kiribati', flag: '🇰🇮', tz: 'Pacific/Kiritimati', lat: 1.8721, lon: -157.4278 },
+        { id: 'pago_pago', name: 'Pago Pago', country: 'American Samoa', flag: '🇦🇸', tz: 'Pacific/Pago_Pago', lat: -14.2756, lon: -170.7020 },
+        { id: 'midway', name: 'Midway Atoll', country: 'U.S. Outlying Islands', flag: '🇺🇲', tz: 'Pacific/Midway', lat: 28.2072, lon: -177.3735 },
+        { id: 'honolulu', name: 'Honolulu', country: 'United States', flag: '🇺🇸', tz: 'Pacific/Honolulu', lat: 21.3069, lon: -157.8583 },
+        { id: 'papeete', name: 'Papeete (Tahiti)', country: 'French Polynesia', flag: '🇵🇫', tz: 'Pacific/Tahiti', lat: -17.5516, lon: -149.5585 },
+        { id: 'marquesas', name: 'Taiohae (Marquesas)', country: 'French Polynesia', flag: '🇵🇫', tz: 'Pacific/Marquesas', lat: -8.9109, lon: -140.1011 },
+        { id: 'gambier', name: 'Rikitea (Gambier Is.)', country: 'French Polynesia', flag: '🇵🇫', tz: 'Pacific/Gambier', lat: -23.1203, lon: -134.9692 },
+
+        // NORTH AMERICA, CENTRAL AMERICA & CARIBBEAN
+        { id: 'adak', name: 'Adak (Aleutian Is.)', country: 'United States', flag: '🇺🇸', tz: 'America/Adak', lat: 51.8800, lon: -176.6581 },
+        { id: 'anchorage', name: 'Anchorage', country: 'United States', flag: '🇺🇸', tz: 'America/Anchorage', lat: 61.2181, lon: -149.9003 },
+        { id: 'los_angeles', name: 'Los Angeles', country: 'United States', flag: '🇺🇸', tz: 'America/Los_Angeles', lat: 34.0522, lon: -118.2437 },
+        { id: 'san_francisco', name: 'San Francisco', country: 'United States', flag: '🇺🇸', tz: 'America/Los_Angeles', lat: 37.7749, lon: -122.4194 },
+        { id: 'san_diego', name: 'San Diego', country: 'United States', flag: '🇺🇸', tz: 'America/Los_Angeles', lat: 32.7157, lon: -117.1611 },
+        { id: 'seattle', name: 'Seattle', country: 'United States', flag: '🇺🇸', tz: 'America/Los_Angeles', lat: 47.6062, lon: -122.3321 },
+        { id: 'las_vegas', name: 'Las Vegas', country: 'United States', flag: '🇺🇸', tz: 'America/Los_Angeles', lat: 36.1699, lon: -115.1398 },
+        { id: 'vancouver', name: 'Vancouver', country: 'Canada', flag: '🇨🇦', tz: 'America/Vancouver', lat: 49.2827, lon: -123.1207 },
+        { id: 'whitehorse', name: 'Whitehorse', country: 'Canada', flag: '🇨🇦', tz: 'America/Whitehorse', lat: 60.7212, lon: -135.0568 },
+        { id: 'tijuana', name: 'Tijuana', country: 'Mexico', flag: '🇲🇽', tz: 'America/Tijuana', lat: 32.5149, lon: -117.0382 },
+        { id: 'denver', name: 'Denver', country: 'United States', flag: '🇺🇸', tz: 'America/Denver', lat: 39.7392, lon: -104.9903 },
+        { id: 'salt_lake_city', name: 'Salt Lake City', country: 'United States', flag: '🇺🇸', tz: 'America/Denver', lat: 40.7608, lon: -111.8910 },
+        { id: 'phoenix', name: 'Phoenix', country: 'United States', flag: '🇺🇸', tz: 'America/Phoenix', lat: 33.4484, lon: -112.0740 },
+        { id: 'calgary', name: 'Calgary', country: 'Canada', flag: '🇨🇦', tz: 'America/Edmonton', lat: 51.0447, lon: -114.0719 },
+        { id: 'edmonton', name: 'Edmonton', country: 'Canada', flag: '🇨🇦', tz: 'America/Edmonton', lat: 53.5461, lon: -113.4938 },
+        { id: 'chicago', name: 'Chicago', country: 'United States', flag: '🇺🇸', tz: 'America/Chicago', lat: 41.8781, lon: -87.6298 },
+        { id: 'dallas', name: 'Dallas', country: 'United States', flag: '🇺🇸', tz: 'America/Chicago', lat: 32.7767, lon: -96.7970 },
+        { id: 'houston', name: 'Houston', country: 'United States', flag: '🇺🇸', tz: 'America/Chicago', lat: 29.7604, lon: -95.3698 },
+        { id: 'minneapolis', name: 'Minneapolis', country: 'United States', flag: '🇺🇸', tz: 'America/Chicago', lat: 44.9778, lon: -93.2650 },
+        { id: 'new_orleans', name: 'New Orleans', country: 'United States', flag: '🇺🇸', tz: 'America/Chicago', lat: 29.9511, lon: -90.0715 },
+        { id: 'winnipeg', name: 'Winnipeg', country: 'Canada', flag: '🇨🇦', tz: 'America/Winnipeg', lat: 49.8951, lon: -97.1384 },
+        { id: 'regina', name: 'Regina', country: 'Canada', flag: '🇨🇦', tz: 'America/Regina', lat: 50.4452, lon: -104.6189 },
+        { id: 'mexico_city', name: 'Mexico City', country: 'Mexico', flag: '🇲🇽', tz: 'America/Mexico_City', lat: 19.4326, lon: -99.1332 },
+        { id: 'guadalajara', name: 'Guadalajara', country: 'Mexico', flag: '🇲🇽', tz: 'America/Mexico_City', lat: 20.6597, lon: -103.3496 },
+        { id: 'monterrey', name: 'Monterrey', country: 'Mexico', flag: '🇲🇽', tz: 'America/Monterrey', lat: 25.6866, lon: -100.3161 },
+        { id: 'cancun', name: 'Cancún', country: 'Mexico', flag: '🇲🇽', tz: 'America/Cancun', lat: 21.1619, lon: -86.8515 },
+        { id: 'guatemala_city', name: 'Guatemala City', country: 'Guatemala', flag: '🇬🇹', tz: 'America/Guatemala', lat: 14.6349, lon: -90.5069 },
+        { id: 'san_salvador', name: 'San Salvador', country: 'El Salvador', flag: '🇸🇻', tz: 'America/El_Salvador', lat: 13.6929, lon: -89.2182 },
+        { id: 'tegucigalpa', name: 'Tegucigalpa', country: 'Honduras', flag: '🇭🇳', tz: 'America/Tegucigalpa', lat: 14.0723, lon: -87.1921 },
+        { id: 'managua', name: 'Managua', country: 'Nicaragua', flag: '🇳🇮', tz: 'America/Managua', lat: 12.1150, lon: -86.2362 },
+        { id: 'san_jose_cr', name: 'San José', country: 'Costa Rica', flag: '🇨🇷', tz: 'America/Costa_Rica', lat: 9.9281, lon: -84.0907 },
+        { id: 'panama_city', name: 'Panama City', country: 'Panama', flag: '🇵🇦', tz: 'America/Panama', lat: 8.9824, lon: -79.5199 },
+        { id: 'new_york', name: 'New York', country: 'United States', flag: '🇺🇸', tz: 'America/New_York', lat: 40.7128, lon: -74.0060 },
+        { id: 'washington_dc', name: 'Washington, D.C.', country: 'United States', flag: '🇺🇸', tz: 'America/New_York', lat: 38.9072, lon: -77.0369 },
+        { id: 'boston', name: 'Boston', country: 'United States', flag: '🇺🇸', tz: 'America/New_York', lat: 42.3601, lon: -71.0589 },
+        { id: 'miami', name: 'Miami', country: 'United States', flag: '🇺🇸', tz: 'America/New_York', lat: 25.7617, lon: -80.1918 },
+        { id: 'atlanta', name: 'Atlanta', country: 'United States', flag: '🇺🇸', tz: 'America/New_York', lat: 33.7490, lon: -84.3880 },
+        { id: 'detroit', name: 'Detroit', country: 'United States', flag: '🇺🇸', tz: 'America/Detroit', lat: 42.3314, lon: -83.0458 },
+        { id: 'toronto', name: 'Toronto', country: 'Canada', flag: '🇨🇦', tz: 'America/Toronto', lat: 43.6532, lon: -79.3832 },
+        { id: 'montreal', name: 'Montreal', country: 'Canada', flag: '🇨🇦', tz: 'America/Toronto', lat: 45.5017, lon: -73.5673 },
+        { id: 'ottawa', name: 'Ottawa', country: 'Canada', flag: '🇨🇦', tz: 'America/Toronto', lat: 45.4215, lon: -75.6972 },
+        { id: 'havana', name: 'Havana', country: 'Cuba', flag: '🇨🇺', tz: 'America/Havana', lat: 23.1136, lon: -82.3666 },
+        { id: 'nassau', name: 'Nassau', country: 'Bahamas', flag: '🇧🇸', tz: 'America/Nassau', lat: 25.0443, lon: -77.3504 },
+        { id: 'kingston', name: 'Kingston', country: 'Jamaica', flag: '🇯🇲', tz: 'America/Jamaica', lat: 17.9714, lon: -76.7936 },
+        { id: 'port_au_prince', name: 'Port-au-Prince', country: 'Haiti', flag: '🇭🇹', tz: 'America/Port-au-Prince', lat: 18.5944, lon: -72.3074 },
+        { id: 'santo_domingo', name: 'Santo Domingo', country: 'Dominican Republic', flag: '🇩🇴', tz: 'America/Santo_Domingo', lat: 18.4861, lon: -69.9312 },
+        { id: 'san_juan', name: 'San Juan', country: 'Puerto Rico', flag: '🇵🇷', tz: 'America/Puerto_Rico', lat: 18.4655, lon: -66.1057 },
+        { id: 'halifax', name: 'Halifax', country: 'Canada', flag: '🇨🇦', tz: 'America/Halifax', lat: 44.6488, lon: -63.5752 },
+        { id: 'st_johns', name: "St. John's", country: 'Canada', flag: '🇨🇦', tz: 'America/St_Johns', lat: 47.5615, lon: -52.7126 },
+        { id: 'nuuk', name: 'Nuuk', country: 'Greenland', flag: '🇬🇱', tz: 'America/Nuuk', lat: 64.1814, lon: -51.6941 },
+
+        // SOUTH AMERICA
+        { id: 'bogota', name: 'Bogotá', country: 'Colombia', flag: '🇨🇴', tz: 'America/Bogota', lat: 4.7110, lon: -74.0721 },
+        { id: 'medellin', name: 'Medellín', country: 'Colombia', flag: '🇨🇴', tz: 'America/Bogota', lat: 6.2442, lon: -75.5812 },
+        { id: 'quito', name: 'Quito', country: 'Ecuador', flag: '🇪🇨', tz: 'America/Guayaquil', lat: -0.1807, lon: -78.4678 },
+        { id: 'guayaquil', name: 'Guayaquil', country: 'Ecuador', flag: '🇪🇨', tz: 'America/Guayaquil', lat: -2.1894, lon: -79.8891 },
+        { id: 'lima', name: 'Lima', country: 'Peru', flag: '🇵🇪', tz: 'America/Lima', lat: -12.0464, lon: -77.0428 },
+        { id: 'caracas', name: 'Caracas', country: 'Venezuela', flag: '🇻🇪', tz: 'America/Caracas', lat: 10.4806, lon: -66.9036 },
+        { id: 'la_paz', name: 'La Paz', country: 'Bolivia', flag: '🇧🇴', tz: 'America/La_Paz', lat: -16.4897, lon: -68.1193 },
+        { id: 'georgetown', name: 'Georgetown', country: 'Guyana', flag: '🇬🇾', tz: 'America/Guyana', lat: 6.8013, lon: -58.1551 },
+        { id: 'paramaribo', name: 'Paramaribo', country: 'Suriname', flag: '🇸🇷', tz: 'America/Paramaribo', lat: 5.8520, lon: -55.2038 },
+        { id: 'manaus', name: 'Manaus', country: 'Brazil', flag: '🇧🇷', tz: 'America/Manaus', lat: -3.1190, lon: -60.0217 },
+        { id: 'santiago', name: 'Santiago', country: 'Chile', flag: '🇨🇱', tz: 'America/Santiago', lat: -33.4489, lon: -70.6693 },
+        { id: 'easter_island', name: 'Hanga Roa (Easter Is.)', country: 'Chile', flag: '🇨🇱', tz: 'Pacific/Easter', lat: -27.1492, lon: -109.4317 },
+        { id: 'asuncion', name: 'Asunción', country: 'Paraguay', flag: '🇵🇾', tz: 'America/Asuncion', lat: -25.2637, lon: -57.5759 },
+        { id: 'buenos_aires', name: 'Buenos Aires', country: 'Argentina', flag: '🇦🇷', tz: 'America/Argentina/Buenos_Aires', lat: -34.6037, lon: -58.3816 },
+        { id: 'cordoba_ar', name: 'Córdoba', country: 'Argentina', flag: '🇦🇷', tz: 'America/Argentina/Cordoba', lat: -31.4201, lon: -64.1888 },
+        { id: 'montevideo', name: 'Montevideo', country: 'Uruguay', flag: '🇺🇾', tz: 'America/Montevideo', lat: -34.9011, lon: -56.1645 },
+        { id: 'sao_paulo', name: 'São Paulo', country: 'Brazil', flag: '🇧🇷', tz: 'America/Sao_Paulo', lat: -23.5505, lon: -46.6333 },
+        { id: 'rio_de_janeiro', name: 'Rio de Janeiro', country: 'Brazil', flag: '🇧🇷', tz: 'America/Sao_Paulo', lat: -22.9068, lon: -43.1729 },
+        { id: 'brasilia', name: 'Brasília', country: 'Brazil', flag: '🇧🇷', tz: 'America/Sao_Paulo', lat: -15.7975, lon: -47.8919 },
+        { id: 'recife', name: 'Recife', country: 'Brazil', flag: '🇧🇷', tz: 'America/Recife', lat: -8.0476, lon: -34.8770 },
+        { id: 'noronha', name: 'Fernando de Noronha', country: 'Brazil', flag: '🇧🇷', tz: 'America/Noronha', lat: -3.8549, lon: -32.4238 }
+      ];
+
+      /********************************************************************
+       * 2. NATIVE INTL TIME ZONE ENGINE & FULL IANA DIRECTORY MERGE
+       ********************************************************************/
+      const referenceNow = new Date();
+      const tzMetadataCache = new Map();
+
+      /**
+       * Returns offset in minutes (e.g., +360 for Asia/Dhaka) and DST flag
+       * for any valid IANA time zone using native Intl APIs.
+       */
+      function getTimeZoneInfo(tz, dateObj = referenceNow) {
+        if (tzMetadataCache.has(tz)) {
+          return tzMetadataCache.get(tz);
+        }
+        try {
+          const utcDate = new Date(dateObj.toLocaleString('en-US', { timeZone: 'UTC' }));
+          const tzDate = new Date(dateObj.toLocaleString('en-US', { timeZone: tz }));
+          const offsetMinutes = Math.round((tzDate - utcDate) / 60000);
+
+          const year = dateObj.getFullYear();
+          const jan = new Date(Date.UTC(year, 0, 1, 12, 0, 0));
+          const jul = new Date(Date.UTC(year, 6, 1, 12, 0, 0));
+
+          const janUtc = new Date(jan.toLocaleString('en-US', { timeZone: 'UTC' }));
+          const janTz = new Date(jan.toLocaleString('en-US', { timeZone: tz }));
+          const janOffset = Math.round((janTz - janUtc) / 60000);
+
+          const julUtc = new Date(jul.toLocaleString('en-US', { timeZone: 'UTC' }));
+          const julTz = new Date(jul.toLocaleString('en-US', { timeZone: tz }));
+          const julOffset = Math.round((julTz - julUtc) / 60000);
+
+          const observesDst = janOffset !== julOffset;
+          const isDstActive = observesDst && offsetMinutes === Math.max(janOffset, julOffset);
+
+          let abbr = '';
+          try {
+            const parts = new Intl.DateTimeFormat('en-US', {
+              timeZone: tz,
+              timeZoneName: 'short'
+            }).formatToParts(dateObj);
+            const tzPart = parts.find(p => p.type === 'timeZoneName');
+            if (tzPart) abbr = tzPart.value;
+          } catch (_) {
+            abbr = '';
+          }
+
+          const info = {
+            tz,
+            offsetMinutes,
+            offsetFormatted: formatUtcOffset(offsetMinutes),
+            observesDst,
+            isDstActive,
+            abbr
+          };
+          tzMetadataCache.set(tz, info);
+          return info;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      /**
+       * Formats offset minutes (e.g. 360 -> "UTC+06:00", 345 -> "UTC+05:45", -210 -> "UTC-03:30")
+       */
+      function formatUtcOffset(offsetMins) {
+        const sign = offsetMins >= 0 ? '+' : '-';
+        const abs = Math.abs(offsetMins);
+        const h = String(Math.floor(abs / 60)).padStart(2, '0');
+        const m = String(abs % 60).padStart(2, '0');
+        return `UTC${sign}${h}:${m}`;
+      }
+
+      // Enrich Curated Map Cities with live offset & DST info
+      const ENRICHED_CITIES = CURATED_CITIES.map(city => {
+        const info = getTimeZoneInfo(city.tz) || {
+          offsetMinutes: 0,
+          offsetFormatted: 'UTC+00:00',
+          isDstActive: false,
+          abbr: 'UTC'
+        };
+        return {
+          ...city,
+          hasCoords: true,
+          offsetMinutes: info.offsetMinutes,
+          offsetFormatted: info.offsetFormatted,
+          isDstActive: info.isDstActive,
+          abbr: info.abbr
+        };
+      });
+
+      // Gather all browser-supported IANA time zones and also build a unified SEARCHABLE_DIRECTORY (450+ entries)
+      const ALL_IANA_BY_OFFSET = new Map();
+      const SEARCHABLE_DIRECTORY = [...ENRICHED_CITIES];
+
+      (function buildAllIanaIndexAndDirectory() {
+        let zones = [];
+        if (typeof Intl !== 'undefined' && typeof Intl.supportedValuesOf === 'function') {
+          try {
+            zones = Intl.supportedValuesOf('timeZone');
+          } catch (_) {
+            zones = [];
+          }
+        }
+        const coveredTz = new Set(ENRICHED_CITIES.map(c => c.tz));
+        const combined = new Set([...zones, ...coveredTz]);
+
+        const regionEmojiMap = {
+          Asia: '🌏',
+          Europe: '🌍',
+          Africa: '🌍',
+          America: '🌎',
+          Pacific: '🏝️',
+          Atlantic: '🌊',
+          Indian: '🌊',
+          Australia: '🇦🇺',
+          Antarctica: '🧊',
+          Arctic: '🧊'
+        };
+
+        combined.forEach(tz => {
+          const info = getTimeZoneInfo(tz);
+          if (!info) return;
+          if (!ALL_IANA_BY_OFFSET.has(info.offsetMinutes)) {
+            ALL_IANA_BY_OFFSET.set(info.offsetMinutes, []);
+          }
+          ALL_IANA_BY_OFFSET.get(info.offsetMinutes).push(tz);
+
+          // If this IANA zone doesn't already have a curated city entry, add it as a searchable city/region
+          if (!coveredTz.has(tz) && tz.includes('/')) {
+            const parts = tz.split('/');
+            const region = parts[0];
+            const cityLabel = parts[parts.length - 1].replace(/_/g, ' ');
+            const subRegion = parts.length > 2 ? `${parts[1].replace(/_/g, ' ')} (${region})` : `${region} (IANA Zone)`;
+            // Approximate longitude from offset so it can still be referenced
+            const approxLon = Math.max(-179, Math.min(179, (info.offsetMinutes / 60) * 15));
+            SEARCHABLE_DIRECTORY.push({
+              id: `iana_${tz.toLowerCase().replace(/[^a-z0-9]/g, '_')}`,
+              name: cityLabel,
+              country: subRegion,
+              flag: regionEmojiMap[region] || '🌐',
+              tz,
+              lat: 0,
+              lon: approxLon,
+              hasCoords: false,
+              offsetMinutes: info.offsetMinutes,
+              offsetFormatted: info.offsetFormatted,
+              isDstActive: info.isDstActive,
+              abbr: info.abbr
+            });
+          }
+        });
+      })();
+
+      /********************************************************************
+       * 3. APPLICATION STATE
+       ********************************************************************/
+      const state = {
+        knownCityId: 'dhaka', // Default Anchor: Dhaka, Bangladesh
+        isLiveKnownClock: true,
+        knownHour12: 3,
+        knownMinute: 43,
+        knownPeriod: 'PM', // 'AM' | 'PM'
+
+        unknownCityId: null, // null = Mystery Time Mode; string = Locked Target City ID
+        unknownHour12: 9,
+        unknownMinute: 43,
+        unknownPeriod: 'AM', // 'AM' | 'PM'
+
+        toleranceMinutes: 0, // 0 = Exact, 5 = ±5m, 15 = ±15m Snap
+        filterText: '',
+        focusedCityId: null,
+
+        // Map settings
+        showSolarTerminator: true,
+        showGeodesicArcs: true,
+        projectionType: 'naturalEarth', // 'naturalEarth' | 'equirectangular'
+
+        // Computed results
+        matchedGroups: []
+      };
+
+      /********************************************************************
+       * 4. TIME & GEODESIC CONVERSION HELPERS
+       ********************************************************************/
+      function toMinutesSinceMidnight(hour12, minute, period) {
+        let h = parseInt(hour12, 10);
+        if (isNaN(h) || h < 1) h = 12;
+        if (h > 12) h = ((h - 1) % 12) + 1;
+        let m = parseInt(minute, 10);
+        if (isNaN(m) || m < 0) m = 0;
+        if (m > 59) m = 59;
+
+        let h24 = h % 12;
+        if (period === 'PM') h24 += 12;
+        return h24 * 60 + m;
+      }
+
+      function fromMinutesSinceMidnight(totalMins) {
+        const normalized = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+        const h24 = Math.floor(normalized / 60);
+        const minute = normalized % 60;
+        const period = h24 >= 12 ? 'PM' : 'AM';
+        const hour12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return {
+          hour12,
+          minute,
+          period,
+          h24,
+          formatted12: `${hour12}:${String(minute).padStart(2, '0')} ${period}`,
+          formatted24: `${String(h24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+        };
+      }
+
+      function getCityById(id) {
+        if (!id) return null;
+        return SEARCHABLE_DIRECTORY.find(c => c.id === id) || null;
+      }
+
+      function getSelectedKnownCity() {
+        return getCityById(state.knownCityId) || ENRICHED_CITIES[0];
+      }
+
+      function getSelectedUnknownCity() {
+        return getCityById(state.unknownCityId);
+      }
+
+      /**
+       * Computes Great-Circle Haversine distance between two cities in km and miles
+       */
+      function computeGreatCircleDistance(cityA, cityB) {
+        if (!cityA || !cityB || !cityA.hasCoords || !cityB.hasCoords) return null;
+        const toRad = deg => (deg * Math.PI) / 180;
+        const R = 6371; // Earth mean radius in km
+        const dLat = toRad(cityB.lat - cityA.lat);
+        const dLon = toRad(cityB.lon - cityA.lon);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(cityA.lat)) * Math.cos(toRad(cityB.lat)) *
+          Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        const km = Math.round(R * c);
+        const miles = Math.round(km * 0.621371);
+        return { km, miles };
+      }
+
+      /**
+       * If a specific Target/Unknown City is locked in Panel 2, automatically syncs
+       * Panel 2's 12-hour clock to that city's exact time relative to the Anchor City.
+       */
+      function syncUnknownClockFromTargetCity() {
+        const targetCity = getSelectedUnknownCity();
+        if (!targetCity) return;
+        const knownCity = getSelectedKnownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const targetTotalMins = knownMins + (targetCity.offsetMinutes - knownCity.offsetMinutes);
+        const parsed = fromMinutesSinceMidnight(targetTotalMins);
+        state.unknownHour12 = parsed.hour12;
+        state.unknownMinute = parsed.minute;
+        state.unknownPeriod = parsed.period;
+      }
+
+      /**
+       * Syncs Known City clock to live current time in that city's IANA zone
+       */
+      function syncKnownClockToLive(preserveUnknownDelta = false) {
+        const prevKnownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const prevUnknownMins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+        const prevDiff = prevUnknownMins - prevKnownMins;
+
+        const knownCity = getSelectedKnownCity();
+        const now = new Date();
+        const tzDate = new Date(now.toLocaleString('en-US', { timeZone: knownCity.tz }));
+        const liveMins = tzDate.getHours() * 60 + tzDate.getMinutes();
+        const parsed = fromMinutesSinceMidnight(liveMins);
+
+        state.knownHour12 = parsed.hour12;
+        state.knownMinute = parsed.minute;
+        state.knownPeriod = parsed.period;
+
+        if (state.unknownCityId) {
+          syncUnknownClockFromTargetCity();
+        } else if (preserveUnknownDelta) {
+          const nextUnknown = fromMinutesSinceMidnight(liveMins + prevDiff);
+          state.unknownHour12 = nextUnknown.hour12;
+          state.unknownMinute = nextUnknown.minute;
+          state.unknownPeriod = nextUnknown.period;
+        }
+      }
+
+      /********************************************************************
+       * 5. CORE REVERSE TIME ZONE MATCHING ALGORITHM
+       ********************************************************************/
+      function computeMatchingTimeZones() {
+        if (state.unknownCityId) {
+          syncUnknownClockFromTargetCity();
+        }
+
+        const knownCity = getSelectedKnownCity();
+        const targetCity = getSelectedUnknownCity();
+        const knownOffset = knownCity.offsetMinutes;
+        const knownTimeMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const unknownTimeMins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+
+        const allOffsets = Array.from(ALL_IANA_BY_OFFSET.keys()).sort((a, b) => a - b);
+        const matchedGroups = [];
+
+        allOffsets.forEach(candidateOffset => {
+          const offsetDelta = candidateOffset - knownOffset;
+          const candidateTotalMins = knownTimeMins + offsetDelta;
+          const dayShift = Math.floor(candidateTotalMins / 1440);
+          const candidateTimeOfDay = ((candidateTotalMins % 1440) + 1440) % 1440;
+
+          const rawDiff = Math.abs(candidateTimeOfDay - unknownTimeMins);
+          const circularDiff = Math.min(rawDiff, 1440 - rawDiff);
+
+          // If a specific target city is locked, prioritize its offset or any offset within tolerance
+          const isLockedTargetOffset = targetCity && targetCity.offsetMinutes === candidateOffset;
+
+          if (circularDiff <= state.toleranceMinutes || isLockedTargetOffset) {
+            let citiesForOffset = ENRICHED_CITIES.filter(c => c.offsetMinutes === candidateOffset);
+            // If user selected an IANA-only target city, ensure it appears at the top of its offset group
+            if (isLockedTargetOffset && !citiesForOffset.some(c => c.id === targetCity.id)) {
+              citiesForOffset = [targetCity, ...citiesForOffset];
+            } else if (isLockedTargetOffset) {
+              citiesForOffset = [
+                targetCity,
+                ...citiesForOffset.filter(c => c.id !== targetCity.id)
+              ];
+            }
+
+            const ianaZones = ALL_IANA_BY_OFFSET.get(candidateOffset) || [];
+            const exactTimeObj = fromMinutesSinceMidnight(candidateTimeOfDay);
+
+            matchedGroups.push({
+              offsetMinutes: candidateOffset,
+              offsetFormatted: formatUtcOffset(candidateOffset),
+              offsetDeltaFromKnown: offsetDelta,
+              dayShift,
+              dayLabel: dayShift === 0 ? 'Same Day' : (dayShift < 0 ? 'Yesterday (-1d)' : 'Tomorrow (+1d)'),
+              exactTimeObj,
+              minuteDiscrepancy: circularDiff,
+              isLockedTargetOffset: Boolean(isLockedTargetOffset),
+              cities: citiesForOffset,
+              ianaZones
+            });
+          }
+        });
+
+        matchedGroups.sort((a, b) => {
+          if (a.isLockedTargetOffset !== b.isLockedTargetOffset) return a.isLockedTargetOffset ? -1 : 1;
+          if (a.minuteDiscrepancy !== b.minuteDiscrepancy) return a.minuteDiscrepancy - b.minuteDiscrepancy;
+          if (b.cities.length !== a.cities.length) return b.cities.length - a.cities.length;
+          return a.offsetMinutes - b.offsetMinutes;
+        });
+
+        state.matchedGroups = matchedGroups;
+        return matchedGroups;
+      }
+
+      /**
+       * Finds the nearest valid UTC offset if Exact mode yielded 0 results
+       */
+      function findNearestFallbackOffsets() {
+        const knownCity = getSelectedKnownCity();
+        const knownOffset = knownCity.offsetMinutes;
+        const knownTimeMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const unknownTimeMins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+
+        const allOffsets = Array.from(ALL_IANA_BY_OFFSET.keys());
+        const scored = allOffsets.map(candidateOffset => {
+          const offsetDelta = candidateOffset - knownOffset;
+          const candidateTotalMins = knownTimeMins + offsetDelta;
+          const candidateTimeOfDay = ((candidateTotalMins % 1440) + 1440) % 1440;
+          const rawDiff = Math.abs(candidateTimeOfDay - unknownTimeMins);
+          const circularDiff = Math.min(rawDiff, 1440 - rawDiff);
+          return {
+            offsetMinutes: candidateOffset,
+            offsetFormatted: formatUtcOffset(candidateOffset),
+            exactTimeObj: fromMinutesSinceMidnight(candidateTimeOfDay),
+            circularDiff,
+            cities: ENRICHED_CITIES.filter(c => c.offsetMinutes === candidateOffset)
+          };
+        });
+
+        scored.sort((a, b) => a.circularDiff - b.circularDiff);
+        return scored.slice(0, 2);
+      }
+
+      /********************************************************************
+       * 6. INTERACTIVE VECTOR WORLD MAP (D3-Geo + Solar Terminator + Arcs)
+       ********************************************************************/
+      let mapSvg, mapRootGroup, oceanLayer, graticuleLayer, landLayer, solarLayer, offsetBandLayer, arcsLayer, pinsLayer;
+      let currentZoomTransform = d3.zoomIdentity;
+      let worldGeoJsonData = null;
+      let mapZoomBehavior = null;
+
+      const MAP_WIDTH = 1000;
+      const MAP_HEIGHT = 500;
+
+      function getMapProjection() {
+        if (state.projectionType === 'equirectangular') {
+          return d3.geoEquirectangular()
+            .scale(158)
+            .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2]);
+        }
+        return d3.geoNaturalEarth1()
+          .scale(176)
+          .translate([MAP_WIDTH / 2, MAP_HEIGHT / 2]);
+      }
+
+      function initWorldMap() {
+        mapSvg = d3.select('#worldMapSvg')
+          .attr('viewBox', `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`)
+          .attr('preserveAspectRatio', 'xMidYMid meet');
+
+        const defs = mapSvg.append('defs');
+
+        const bandGrad = defs.append('linearGradient')
+          .attr('id', 'offsetBandGradient')
+          .attr('x1', '0%').attr('y1', '0%')
+          .attr('x2', '0%').attr('y2', '100%');
+        bandGrad.append('stop').attr('offset', '0%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.05);
+        bandGrad.append('stop').attr('offset', '50%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.24);
+        bandGrad.append('stop').attr('offset', '100%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.05);
+
+        mapRootGroup = mapSvg.append('g').attr('class', 'map-root');
+
+        oceanLayer = mapRootGroup.append('g').attr('class', 'layer-ocean');
+        graticuleLayer = mapRootGroup.append('g').attr('class', 'layer-graticule');
+        landLayer = mapRootGroup.append('g').attr('class', 'layer-land');
+        solarLayer = mapRootGroup.append('g').attr('class', 'layer-solar');
+        offsetBandLayer = mapRootGroup.append('g').attr('class', 'layer-bands');
+        arcsLayer = mapRootGroup.append('g').attr('class', 'layer-arcs');
+        pinsLayer = mapRootGroup.append('g').attr('class', 'layer-pins');
+
+        mapZoomBehavior = d3.zoom()
+          .scaleExtent([1, 8])
+          .translateExtent([[0, 0], [MAP_WIDTH, MAP_HEIGHT]])
+          .on('zoom', (event) => {
+            currentZoomTransform = event.transform;
+            mapRootGroup.attr('transform', currentZoomTransform);
+            const k = currentZoomTransform.k;
+            pinsLayer.selectAll('.city-pin-group').attr('transform', d => {
+              const proj = getMapProjection()([d.lon, d.lat]);
+              return proj ? `translate(${proj[0]}, ${proj[1]}) scale(${1 / Math.pow(k, 0.65)})` : 'translate(-999,-999)';
+            });
+          });
+
+        mapSvg.call(mapZoomBehavior);
+
+        fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+          .then(res => res.json())
+          .then(topology => {
+            if (window.topojson && topology.objects && topology.objects.countries) {
+              worldGeoJsonData = topojson.feature(topology, topology.objects.countries);
+              renderWorldMapBase();
+              updateWorldMapOverlays();
+            }
+          })
+          .catch(() => {
+            renderWorldMapBase();
+            updateWorldMapOverlays();
+          });
+
+        renderWorldMapBase();
+      }
+
+      function renderWorldMapBase() {
+        if (!mapSvg) return;
+        const projection = getMapProjection();
+        const pathGen = d3.geoPath().projection(projection);
+        const isDark = document.documentElement.classList.contains('dark');
+
+        oceanLayer.selectAll('*').remove();
+        oceanLayer.append('path')
+          .datum({ type: 'Sphere' })
+          .attr('d', pathGen)
+          .attr('fill', isDark ? '#091122' : '#e2e8f0')
+          .attr('stroke', isDark ? '#1e293b' : '#cbd5e1')
+          .attr('stroke-width', 1);
+
+        graticuleLayer.selectAll('*').remove();
+        const graticule = d3.geoGraticule().step([15, 15]);
+        graticuleLayer.append('path')
+          .datum(graticule())
+          .attr('d', pathGen)
+          .attr('fill', 'none')
+          .attr('stroke', isDark ? 'rgba(148, 163, 184, 0.09)' : 'rgba(71, 85, 105, 0.12)')
+          .attr('stroke-width', 0.6);
+
+        graticuleLayer.append('path')
+          .datum({
+            type: 'MultiLineString',
+            coordinates: [
+              [[-180, 0], [0, 0], [180, 0]],
+              [[0, -90], [0, 0], [0, 90]]
+            ]
+          })
+          .attr('d', pathGen)
+          .attr('fill', 'none')
+          .attr('stroke', isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 116, 144, 0.18)')
+          .attr('stroke-dasharray', '3 3')
+          .attr('stroke-width', 0.8);
+
+        landLayer.selectAll('*').remove();
+        if (worldGeoJsonData && worldGeoJsonData.features) {
+          landLayer.selectAll('path.country')
+            .data(worldGeoJsonData.features)
+            .enter()
+            .append('path')
+            .attr('class', 'country')
+            .attr('d', pathGen)
+            .attr('fill', isDark ? '#162238' : '#f8fafc')
+            .attr('stroke', isDark ? '#263859' : '#cbd5e1')
+            .attr('stroke-width', 0.55);
+        }
+      }
+
+      function createLongitudeBandGeoJson(offsetMinutes) {
+        let centerLon = (offsetMinutes / 60) * 15;
+        if (centerLon > 180) centerLon -= 360;
+        if (centerLon < -180) centerLon += 360;
+
+        const halfWidth = 7.5;
+        const west = Math.max(-179.9, centerLon - halfWidth);
+        const east = Math.min(179.9, centerLon + halfWidth);
+
+        const coords = [];
+        for (let lat = -85; lat <= 85; lat += 5) coords.push([west, lat]);
+        for (let lat = 85; lat >= -85; lat -= 5) coords.push([east, lat]);
+        coords.push([west, -85]);
+
+        return {
+          type: 'Polygon',
+          coordinates: [coords]
+        };
+      }
+
+      function updateWorldMapOverlays() {
+        if (!mapSvg) return;
+        const projection = getMapProjection();
+        const pathGen = d3.geoPath().projection(projection);
+        const isDark = document.documentElement.classList.contains('dark');
+
+        const knownCity = getSelectedKnownCity();
+        const lockedTargetCity = getSelectedUnknownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+
+        const utcMins = ((knownMins - knownCity.offsetMinutes) % 1440 + 1440) % 1440;
+        const utcFormatted = fromMinutesSinceMidnight(utcMins);
+        const utcReadoutEl = document.getElementById('utcClockReadout');
+        if (utcReadoutEl) {
+          utcReadoutEl.textContent = `${utcFormatted.formatted24} UTC (${utcFormatted.formatted12})`;
+        }
+
+        // 1. Solar Day/Night Terminator Overlay
+        solarLayer.selectAll('*').remove();
+        if (state.showSolarTerminator) {
+          const dayOfYear = Math.floor((referenceNow - new Date(referenceNow.getFullYear(), 0, 0)) / 86400000);
+          const sunDeclination = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
+          const subsolarLon = ((720 - utcMins) / 4);
+          let antiSunLon = subsolarLon + 180;
+          if (antiSunLon > 180) antiSunLon -= 360;
+          const antiSunLat = -sunDeclination;
+
+          const nightCircle = d3.geoCircle().center([antiSunLon, antiSunLat]).radius(90)();
+          solarLayer.append('path')
+            .datum(nightCircle)
+            .attr('d', pathGen)
+            .attr('fill', isDark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.16)')
+            .attr('stroke', isDark ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.35)')
+            .attr('stroke-width', 1)
+            .attr('stroke-dasharray', '4 3');
+        }
+
+        // 2. Longitudinal Offset Bands for Matched Groups
+        offsetBandLayer.selectAll('*').remove();
+        state.matchedGroups.forEach(group => {
+          const bandPoly = createLongitudeBandGeoJson(group.offsetMinutes);
+          offsetBandLayer.append('path')
+            .datum(bandPoly)
+            .attr('d', pathGen)
+            .attr('fill', 'url(#offsetBandGradient)')
+            .attr('stroke', 'rgba(56, 189, 248, 0.45)')
+            .attr('stroke-width', 0.9);
+        });
+
+        // Gather all matched geo-referenced cities across matched groups
+        const matchedCities = [];
+        const matchedCityIds = new Set();
+        state.matchedGroups.forEach(group => {
+          group.cities.forEach(city => {
+            if (city.hasCoords && !matchedCityIds.has(city.id)) {
+              matchedCityIds.add(city.id);
+              matchedCities.push({
+                ...city,
+                exactTimeFormatted: group.exactTimeObj.formatted12,
+                dayLabel: group.dayLabel,
+                dayShift: group.dayShift,
+                offsetDeltaFromKnown: group.offsetDeltaFromKnown
+              });
+            }
+          });
+        });
+
+        // 3. Geodesic Arcs from Known City to Matched Cities
+        arcsLayer.selectAll('*').remove();
+        if (state.showGeodesicArcs && knownCity.hasCoords) {
+          matchedCities.forEach(targetCity => {
+            if (targetCity.id === knownCity.id) return;
+            const isPrimaryFocus =
+              state.focusedCityId === targetCity.id ||
+              (lockedTargetCity && lockedTargetCity.id === targetCity.id);
+
+            const lineGeo = {
+              type: 'LineString',
+              coordinates: [
+                [knownCity.lon, knownCity.lat],
+                [targetCity.lon, targetCity.lat]
+              ]
+            };
+
+            arcsLayer.append('path')
+              .datum(lineGeo)
+              .attr('class', 'geodesic-arc')
+              .attr('d', pathGen)
+              .attr('fill', 'none')
+              .attr('stroke', isPrimaryFocus ? '#38bdf8' : 'rgba(245, 158, 11, 0.55)')
+              .attr('stroke-width', isPrimaryFocus ? 2.4 : 1.15)
+              .attr('opacity', (state.focusedCityId || lockedTargetCity) && !isPrimaryFocus ? 0.25 : 0.9);
+          });
+        }
+
+        // 4. City Pins (Background Unmatched Cities + Matched Cities + Known Anchor City)
+        pinsLayer.selectAll('*').remove();
+
+        const unmatchedCities = ENRICHED_CITIES.filter(c => !matchedCityIds.has(c.id) && c.id !== knownCity.id);
+        pinsLayer.selectAll('circle.bg-city')
+          .data(unmatchedCities)
+          .enter()
+          .append('circle')
+          .attr('class', 'bg-city cursor-pointer')
+          .attr('cx', d => {
+            const p = projection([d.lon, d.lat]);
+            return p ? p[0] : -999;
+          })
+          .attr('cy', d => {
+            const p = projection([d.lon, d.lat]);
+            return p ? p[1] : -999;
+          })
+          .attr('r', 2.0)
+          .attr('fill', isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.45)')
+          .on('mouseenter', (event, d) => {
+            const cTotal = knownMins + (d.offsetMinutes - knownCity.offsetMinutes);
+            const cTime = fromMinutesSinceMidnight(cTotal);
+            const dShift = Math.floor(cTotal / 1440);
+            const dLabel = dShift === 0 ? 'Same Day' : (dShift < 0 ? 'Yesterday' : 'Tomorrow');
+            showMapTooltip(event, {
+              ...d,
+              exactTimeFormatted: cTime.formatted12,
+              dayLabel: dLabel,
+              isUnmatchedPreview: true
+            });
+          })
+          .on('mouseleave', hideMapTooltip)
+          .on('click', (event, d) => {
+            selectUnknownTargetCity(d.id);
+          });
+
+        const k = currentZoomTransform ? currentZoomTransform.k : 1;
+        const activePins = [
+          ...matchedCities.map(c => ({
+            ...c,
+            pinRole: c.id === knownCity.id
+              ? 'both'
+              : (lockedTargetCity && lockedTargetCity.id === c.id ? 'locked-target' : 'matched')
+          }))
+        ];
+
+        if (knownCity.hasCoords && !matchedCityIds.has(knownCity.id)) {
+          const knownTimeFormatted = fromMinutesSinceMidnight(knownMins).formatted12;
+          activePins.push({
+            ...knownCity,
+            exactTimeFormatted: knownTimeFormatted,
+            dayLabel: 'Anchor Reference',
+            pinRole: 'known'
+          });
+        }
+
+        const pinGroups = pinsLayer.selectAll('g.city-pin-group')
+          .data(activePins, d => d.id)
+          .enter()
+          .append('g')
+          .attr('class', 'city-pin-group cursor-pointer')
+          .attr('transform', d => {
+            const p = projection([d.lon, d.lat]);
+            return p ? `translate(${p[0]}, ${p[1]}) scale(${1 / Math.pow(k, 0.65)})` : 'translate(-999,-999)';
+          })
+          .on('mouseenter', (event, d) => {
+            showMapTooltip(event, d);
+          })
+          .on('mouseleave', hideMapTooltip)
+          .on('click', (event, d) => {
+            event.stopPropagation();
+            if (d.id !== knownCity.id) {
+              selectUnknownTargetCity(d.id);
+            } else {
+              focusCityOnMapAndCard(d.id);
+            }
+          });
+
+        // Animated Pulse Ring
+        pinGroups.append('circle')
+          .attr('class', 'pulse-ring')
+          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 9.5 : (state.focusedCityId === d.id ? 9 : 6.2))
+          .attr('fill', d => {
+            if (d.pinRole === 'known' || d.pinRole === 'both') return 'rgba(16, 185, 129, 0.45)';
+            if (d.pinRole === 'locked-target' || state.focusedCityId === d.id) return 'rgba(56, 189, 248, 0.6)';
+            return 'rgba(245, 158, 11, 0.45)';
+          });
+
+        // Core Pin Dot
+        pinGroups.append('circle')
+          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 5.5 : (state.focusedCityId === d.id ? 5.2 : 4.0))
+          .attr('fill', d => {
+            if (d.pinRole === 'known' || d.pinRole === 'both') return '#10b981';
+            if (d.pinRole === 'locked-target' || state.focusedCityId === d.id) return '#38bdf8';
+            return '#f59e0b';
+          })
+          .attr('stroke', '#0f172a')
+          .attr('stroke-width', 1.4);
+
+        // City Label on Map for Known City, Locked Target, Focused City, or top 7 matched cities
+        pinGroups.filter((d, i) => d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target' || state.focusedCityId === d.id || i < 7)
+          .append('text')
+          .attr('y', -8)
+          .attr('text-anchor', 'middle')
+          .attr('fill', d => {
+            if (d.pinRole === 'known' || d.pinRole === 'both') return isDark ? '#6ee7b7' : '#047857';
+            if (d.pinRole === 'locked-target') return isDark ? '#7dd3fc' : '#0369a1';
+            return isDark ? '#fde68a' : '#b45309';
+          })
+          .attr('font-size', '9.5px')
+          .attr('font-weight', '600')
+          .attr('font-family', 'Inter, sans-serif')
+          .attr('paint-order', 'stroke')
+          .attr('stroke', isDark ? '#060a13' : '#ffffff')
+          .attr('stroke-width', '2.8px')
+          .attr('stroke-linecap', 'round')
+          .attr('stroke-linejoin', 'round')
+          .text(d => d.name);
+      }
+
+      function showMapTooltip(event, cityData) {
+        const tooltip = document.getElementById('mapTooltip');
+        const container = document.getElementById('mapContainer');
+        if (!tooltip || !container) return;
+
+        const roleBadge = cityData.pinRole === 'known'
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">Anchor City</span>'
+          : (cityData.pinRole === 'locked-target'
+            ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-mono">Selected Target</span>'
+            : (cityData.isUnmatchedPreview
+              ? '<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px] font-mono">Click to select city</span>'
+              : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-mono">${cityData.dayLabel}</span>`));
+
+        const dstBadge = cityData.isDstActive
+          ? '<span class="ml-1 px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9px] font-mono">DST</span>'
+          : '';
+
+        tooltip.innerHTML = `
+          <div class="flex items-center justify-between gap-3 mb-1">
+            <div class="font-semibold text-white flex items-center gap-1.5">
+              <span>${cityData.flag || '🌍'}</span>
+              <span>${escapeHtml(cityData.name)}</span>
+            </div>
+            ${roleBadge}
+          </div>
+          <div class="text-[11px] text-slate-300 mb-1.5">${escapeHtml(cityData.country)} · <span class="font-mono text-slate-400">${escapeHtml(cityData.tz)}</span></div>
+          <div class="flex items-center justify-between gap-3 pt-1.5 border-t border-slate-700/80 font-mono">
+            <span class="text-sm font-bold text-amber-400">${cityData.exactTimeFormatted}</span>
+            <span class="text-[11px] text-sky-300">${cityData.offsetFormatted}${dstBadge}</span>
+          </div>
+        `;
+
+        tooltip.classList.remove('hidden');
+
+        const rect = container.getBoundingClientRect();
+        const clientX = event.clientX || (rect.left + rect.width / 2);
+        const clientY = event.clientY || (rect.top + rect.height / 2);
+
+        let left = clientX - rect.left + 14;
+        let top = clientY - rect.top - 18;
+
+        if (left + 240 > rect.width) left = clientX - rect.left - 245;
+        if (top + 95 > rect.height) top = rect.height - 105;
+        if (top < 10) top = 10;
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      }
+
+      function hideMapTooltip() {
+        const tooltip = document.getElementById('mapTooltip');
+        if (tooltip) tooltip.classList.add('hidden');
+      }
+
+      function focusCityOnMapAndCard(cityId) {
+        state.focusedCityId = state.focusedCityId === cityId ? null : cityId;
+        const city = getCityById(cityId);
+        const readout = document.getElementById('focusedCityReadout');
+
+        if (state.focusedCityId && city) {
+          if (readout) {
+            const coordStr = city.hasCoords ? ` (${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°)` : ` (${city.tz})`;
+            readout.textContent = `Focused: ${city.flag} ${city.name}${coordStr}`;
+            readout.classList.remove('hidden');
+          }
+          const pillEl = document.querySelector(`[data-city-pill="${cityId}"]`);
+          if (pillEl) {
+            pillEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        } else if (readout) {
+          readout.classList.add('hidden');
+        }
+
+        updateWorldMapOverlays();
+        renderResultCards();
+      }
+
+      /**
+       * Locks or unlocks a specific Target City in Panel 2
+       */
+      function selectUnknownTargetCity(cityId) {
+        if (!cityId) {
+          state.unknownCityId = null;
+          state.focusedCityId = null;
+          syncInputsFromState();
+          recalculateAndRender();
+          showToast('Switched to Mystery Clock Mode (match by time)');
+          return;
+        }
+        const city = getCityById(cityId);
+        if (!city) return;
+        state.unknownCityId = city.id;
+        state.focusedCityId = city.id;
+        syncUnknownClockFromTargetCity();
+        syncInputsFromState();
+        recalculateAndRender();
+        showToast(`Selected target city: ${city.flag} ${city.name}, ${city.country}`);
+      }
+
+      /********************************************************************
+       * 7. UI RENDERING (Known & Unknown City Dropdowns, Banner, Cards)
+       ********************************************************************/
+      function renderKnownCityDropdownList(searchQuery = '') {
+        const listEl = document.getElementById('knownCityList');
+        if (!listEl) return;
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = SEARCHABLE_DIRECTORY.filter(c => {
+          if (!q) return c.hasCoords; // Show curated major cities by default, or all 450+ when typing
+          return (
+            c.name.toLowerCase().includes(q) ||
+            c.country.toLowerCase().includes(q) ||
+            c.tz.toLowerCase().includes(q) ||
+            c.offsetFormatted.toLowerCase().includes(q)
+          );
+        }).slice(0, 120);
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No cities or time zones match "${escapeHtml(searchQuery)}"</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(c => {
+          const isSelected = c.id === state.knownCityId;
+          return `
+            <button type="button" data-select-known="${c.id}" class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors ${isSelected ? 'bg-emerald-500/10 dark:bg-emerald-500/15' : ''}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">${c.flag}</span>
+                <div class="truncate">
+                  <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}, <span class="font-normal text-slate-500 dark:text-slate-400">${escapeHtml(c.country)}</span></div>
+                  <div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.tz)}</div>
+                </div>
+              </div>
+              <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
+                ${c.offsetFormatted}
+              </span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      /**
+       * Renders the Searchable Unknown / Target City Dropdown List in Panel 2
+       */
+      function renderUnknownCityDropdownList(searchQuery = '') {
+        const listEl = document.getElementById('unknownCityList');
+        if (!listEl) return;
+
+        const knownCity = getSelectedKnownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = SEARCHABLE_DIRECTORY.filter(c => {
+          if (!q) return c.hasCoords;
+          return (
+            c.name.toLowerCase().includes(q) ||
+            c.country.toLowerCase().includes(q) ||
+            c.tz.toLowerCase().includes(q) ||
+            c.offsetFormatted.toLowerCase().includes(q)
+          );
+        }).slice(0, 120);
+
+        const mysteryOptionHtml = `
+          <button type="button" data-select-unknown="" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left bg-amber-500/5 hover:bg-amber-500/15 transition-colors border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base">🕵️</span>
+              <div class="truncate">
+                <div class="text-xs font-semibold text-amber-600 dark:text-amber-400">Any Unknown City (Match by Clock Time)</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">Reverse-lookup possible cities from the 12-hour clock input</div>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">Mystery Mode</span>
+          </button>
+        `;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = mysteryOptionHtml + `<div class="p-4 text-center text-xs text-slate-400">No cities or time zones match "${escapeHtml(searchQuery)}"</div>`;
+          return;
+        }
+
+        const itemsHtml = filtered.map(c => {
+          const isSelected = c.id === state.unknownCityId;
+          const cTotalMins = knownMins + (c.offsetMinutes - knownCity.offsetMinutes);
+          const cTime = fromMinutesSinceMidnight(cTotalMins);
+          return `
+            <button type="button" data-select-unknown="${c.id}" class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors ${isSelected ? 'bg-amber-500/10 dark:bg-amber-500/15' : ''}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">${c.flag}</span>
+                <div class="truncate">
+                  <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}, <span class="font-normal text-slate-500 dark:text-slate-400">${escapeHtml(c.country)}</span></div>
+                  <div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.tz)} · ${c.offsetFormatted}</div>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400">${cTime.formatted12}</div>
+                <div class="text-[10px] font-mono text-slate-400">${cTime.formatted24}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        listEl.innerHTML = mysteryOptionHtml + itemsHtml;
+      }
+
+      /**
+       * Renders the Direct City-to-City Comparison Telemetry Banner when a Target City is selected
+       */
+      function renderDirectComparisonBanner() {
+        const banner = document.getElementById('directComparisonBanner');
+        if (!banner) return;
+
+        const targetCity = getSelectedUnknownCity();
+        if (!targetCity) {
+          banner.classList.add('hidden');
+          return;
+        }
+
+        const knownCity = getSelectedKnownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const knownTimeObj = fromMinutesSinceMidnight(knownMins);
+
+        const deltaMinutes = targetCity.offsetMinutes - knownCity.offsetMinutes;
+        const targetTotalMins = knownMins + deltaMinutes;
+        const dayShift = Math.floor(targetTotalMins / 1440);
+        const dayLabel = dayShift === 0 ? 'Same Calendar Day' : (dayShift < 0 ? 'Yesterday (-1 Day)' : 'Tomorrow (+1 Day)');
+        const targetTimeObj = fromMinutesSinceMidnight(targetTotalMins);
+
+        const distance = computeGreatCircleDistance(knownCity, targetCity);
+        const distanceHtml = distance
+          ? `<span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300">
+               ✈ Distance: <strong>${distance.km.toLocaleString()} km</strong> (${distance.miles.toLocaleString()} mi)
+             </span>`
+          : '';
+
+        banner.classList.remove('hidden');
+        banner.innerHTML = `
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30">
+                <span class="text-lg">${knownCity.flag}</span>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(knownCity.name)}</div>
+                  <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">${knownTimeObj.formatted12} (${knownCity.offsetFormatted})</div>
+                </div>
+              </div>
+
+              <div class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400 px-2">
+                ⟶ ${formatRelativeDifference(deltaMinutes, knownCity.name)} ⟶
+              </div>
+
+              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30">
+                <span class="text-lg">${targetCity.flag}</span>
+                <div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(targetCity.name)}, ${escapeHtml(targetCity.country)}</div>
+                  <div class="text-[11px] font-mono text-amber-600 dark:text-amber-400">${targetTimeObj.formatted12} (${targetCity.offsetFormatted})</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-xs font-mono text-sky-600 dark:text-sky-400">
+                ${dayLabel}
+              </span>
+              ${distanceHtml}
+              <button type="button" data-copy-city="${escapeHtml(knownCity.name)} (${knownTimeObj.formatted12}) ↔ ${escapeHtml(targetCity.name)} (${targetTimeObj.formatted12}, ${targetCity.offsetFormatted})" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-colors">
+                Copy Comparison
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      /**
+       * Renders the 24-Hour Working/Waking Overlap Mini-Bar HTML for a matched offset group
+       */
+      function buildOverlapMiniBarHtml(knownCity, offsetDeltaMinutes) {
+        let cellsHtml = '';
+        let overlapHoursCount = 0;
+
+        for (let knownHour = 0; knownHour < 24; knownHour++) {
+          const targetTotalMins = knownHour * 60 + offsetDeltaMinutes;
+          const targetHour = Math.floor(((targetTotalMins % 1440) + 1440) % 1440 / 60);
+
+          const knownAwake = knownHour >= 8 && knownHour <= 21;
+          const targetAwake = targetHour >= 8 && targetHour <= 21;
+          const isBothWork = (knownHour >= 9 && knownHour <= 18) && (targetHour >= 9 && targetHour <= 18);
+          const isBothAwake = knownAwake && targetAwake;
+
+          if (isBothAwake) overlapHoursCount++;
+
+          let barColorClass = 'bg-slate-200 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500';
+          if (isBothWork) {
+            barColorClass = 'bg-emerald-500/25 dark:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border-y border-emerald-500/40';
+          } else if (isBothAwake) {
+            barColorClass = 'bg-sky-500/20 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300';
+          }
+
+          const formatShort12 = (h) => {
+            const p = h >= 12 ? 'p' : 'a';
+            const h12 = h % 12 === 0 ? 12 : h % 12;
+            return `${h12}${p}`;
+          };
+
+          cellsHtml += `
+            <div class="flex-1 min-w-[26px] py-1 px-0.5 rounded text-center font-mono text-[9.5px] leading-tight transition-colors ${barColorClass}" title="${knownCity.name}: ${formatShort12(knownHour)} ↔ Target: ${formatShort12(targetHour)}">
+              <div class="font-semibold">${formatShort12(targetHour)}</div>
+              <div class="opacity-65 text-[8.5px]">${formatShort12(knownHour)}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                <span>24-Hour Schedule Overlap (Top: Matched Zone · Bottom: ${escapeHtml(knownCity.name)})</span>
+              </div>
+              <div class="flex items-center gap-3 text-[10px] font-mono">
+                <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <span class="w-2 h-2 rounded-sm bg-emerald-500/60"></span> Work Overlap (9a–6p)
+                </span>
+                <span class="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
+                  <span class="w-2 h-2 rounded-sm bg-sky-500/50"></span> Social Overlap (${overlapHoursCount}h)
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center gap-0.5 overflow-x-auto pb-1">
+              ${cellsHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      function formatRelativeDifference(deltaMinutes, knownCityName) {
+        if (deltaMinutes === 0) return `Same time as ${knownCityName}`;
+        const abs = Math.abs(deltaMinutes);
+        const h = Math.floor(abs / 60);
+        const m = abs % 60;
+        const parts = [];
+        if (h > 0) parts.push(`${h} hr${h > 1 ? 's' : ''}`);
+        if (m > 0) parts.push(`${m} min${m > 1 ? 's' : ''}`);
+        const dir = deltaMinutes > 0 ? 'ahead of' : 'behind';
+        return `${parts.join(' ')} ${dir} ${knownCityName}`;
+      }
+
+      /**
+       * Renders all Matched Offset Result Cards
+       */
+      function renderResultCards() {
+        const container = document.getElementById('resultsContainer');
+        const totalBadge = document.getElementById('totalCitiesBadge');
+        const deltaBadge = document.getElementById('deltaSummaryBadge');
+        const zonesCountBadge = document.getElementById('matchedZonesCountBadge');
+        const knownCity = getSelectedKnownCity();
+        const targetCity = getSelectedUnknownCity();
+
+        // Update Known City UI header
+        document.getElementById('knownCityFlag').textContent = knownCity.flag;
+        document.getElementById('knownCityLabel').textContent = `${knownCity.name}, ${knownCity.country}`;
+        document.getElementById('knownCitySublabel').textContent = `${knownCity.tz} · ${knownCity.offsetFormatted}`;
+        const mapLegendKnown = document.getElementById('mapLegendKnown');
+        if (mapLegendKnown) mapLegendKnown.textContent = `Anchor (${knownCity.name})`;
+
+        // Update Unknown / Target City UI header
+        const clearBtn = document.getElementById('clearUnknownCityBtn');
+        const modeBadge = document.getElementById('unknownModeBadge');
+        const promptEl = document.getElementById('unknownClockPrompt');
+
+        if (targetCity) {
+          document.getElementById('unknownCityFlag').textContent = targetCity.flag;
+          document.getElementById('unknownCityLabel').textContent = `${targetCity.name}, ${targetCity.country}`;
+          document.getElementById('unknownCitySublabel').textContent = `${targetCity.tz} · ${targetCity.offsetFormatted}`;
+          clearBtn.classList.remove('hidden');
+          modeBadge.textContent = 'Locked City';
+          modeBadge.className = 'inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30';
+          promptEl.textContent = `${targetCity.name} Local Time (edit to reverse-search)`;
+        } else {
+          document.getElementById('unknownCityFlag').textContent = '🕵️';
+          document.getElementById('unknownCityLabel').textContent = 'Any Unknown City (Match by Clock Time)';
+          document.getElementById('unknownCitySublabel').textContent = 'Enter local time below or click to search 450+ cities';
+          clearBtn.classList.add('hidden');
+          modeBadge.textContent = 'Mystery Clock';
+          modeBadge.className = 'inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+          promptEl.textContent = 'What time is it there? (12-Hour)';
+        }
+
+        // Render Direct Comparison Banner if a Target City is selected
+        renderDirectComparisonBanner();
+
+        // Update 24h previews
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const unknownMins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+        document.getElementById('known24hPreview').textContent = `${fromMinutesSinceMidnight(knownMins).formatted24} (24h)`;
+        document.getElementById('unknown24hPreview').textContent = `${fromMinutesSinceMidnight(unknownMins).formatted24} (24h)`;
+
+        // Update center bridge delta readout
+        let rawDelta = unknownMins - knownMins;
+        if (rawDelta > 720) rawDelta -= 1440;
+        if (rawDelta < -720) rawDelta += 1440;
+        const deltaSign = rawDelta >= 0 ? '+' : '-';
+        const absDelta = Math.abs(rawDelta);
+        const dh = String(Math.floor(absDelta / 60)).padStart(2, '0');
+        const dm = String(absDelta % 60).padStart(2, '0');
+        deltaBadge.textContent = `${deltaSign}${dh}:${dm}h`;
+
+        const groups = state.matchedGroups;
+        zonesCountBadge.textContent = `${groups.length} offset${groups.length === 1 ? '' : 's'} matched`;
+
+        const q = state.filterText.trim().toLowerCase();
+        let totalMatchedCities = 0;
+        groups.forEach(g => {
+          totalMatchedCities += g.cities.filter(c => !q || c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q) || c.tz.toLowerCase().includes(q)).length;
+        });
+        totalBadge.textContent = `${totalMatchedCities} ${totalMatchedCities === 1 ? 'city' : 'cities'}`;
+
+        if (groups.length === 0) {
+          const nearest = findNearestFallbackOffsets();
+          const nearestButtonsHtml = nearest.map(n => {
+            const sampleCities = n.cities.slice(0, 4).map(c => `${c.flag} ${c.name}`).join(', ') || n.offsetFormatted;
+            return `
+              <button type="button" data-apply-exact-mins="${n.exactTimeObj.hour12}:${n.exactTimeObj.minute}:${n.exactTimeObj.period}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-left transition-colors">
+                <div class="text-xs font-semibold text-slate-900 dark:text-white font-mono">${n.offsetFormatted} → Exact clock is ${n.exactTimeObj.formatted12} <span class="text-amber-500">(${n.circularDiff}m off)</span></div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${sampleCities}</div>
+              </button>
+            `;
+          }).join('');
+
+          container.innerHTML = `
+            <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-amber-500/30 p-6 text-center max-w-2xl mx-auto my-4">
+              <div class="w-10 h-10 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">No Exact UTC Offset Matches That Minute Difference</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                Official world time zones use <span class="font-mono">:00</span>, <span class="font-mono">:30</span>, or <span class="font-mono">:45</span> minute offsets. When ${escapeHtml(knownCity.name)} is at <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${fromMinutesSinceMidnight(knownMins).formatted12}</span>, no time zone is at <span class="font-mono font-semibold text-amber-500">${fromMinutesSinceMidnight(unknownMins).formatted12}</span> sharp.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
+                <button type="button" data-enable-snap="15" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors">
+                  Switch to ±15m Snap Mode
+                </button>
+              </div>
+              <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-2">Or jump to the closest valid time zones:</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+                ${nearestButtonsHtml}
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = groups.map(group => {
+          const filteredCities = group.cities.filter(c => {
+            if (!q) return true;
+            return (
+              c.name.toLowerCase().includes(q) ||
+              c.country.toLowerCase().includes(q) ||
+              c.tz.toLowerCase().includes(q)
+            );
+          });
+
+          const dayBadgeClasses = group.dayShift === 0
+            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+            : (group.dayShift < 0
+              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+              : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30');
+
+          const toleranceNote = group.minuteDiscrepancy > 0
+            ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">±${group.minuteDiscrepancy}m from input</span>`
+            : `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Exact Match</span>`;
+
+          const citiesGridHtml = filteredCities.length > 0
+            ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 mt-4">
+                ${filteredCities.map(city => {
+                  const isFocused = state.focusedCityId === city.id;
+                  const isLockedTarget = targetCity && targetCity.id === city.id;
+                  const isAnchor = city.id === knownCity.id;
+                  return `
+                    <div data-city-pill="${city.id}" class="group rounded-xl p-3 border transition-all cursor-pointer flex items-start justify-between gap-2 ${
+                      isLockedTarget
+                        ? 'bg-amber-500/10 dark:bg-amber-500/15 border-amber-500 shadow-sm ring-1 ring-amber-500/40'
+                        : (isFocused
+                          ? 'bg-sky-500/10 dark:bg-sky-500/15 border-sky-500 shadow-sm'
+                          : 'bg-slate-50/70 hover:bg-slate-100/90 dark:bg-slate-950/60 dark:hover:bg-slate-950 border-slate-200/80 dark:border-slate-800/90')
+                    }">
+                      <div class="min-w-0 flex-1" data-focus-city="${city.id}">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-base leading-none">${city.flag}</span>
+                          <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(city.name)}</span>
+                          ${isAnchor ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-500">Anchor</span>' : ''}
+                          ${isLockedTarget ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-500/20 text-amber-500 font-semibold">Target</span>' : ''}
+                          ${city.isDstActive ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-sky-500/15 text-sky-500 border border-sky-500/20" title="Daylight Saving Time Active">DST</span>' : ''}
+                        </div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(city.country)}</div>
+                        <div class="mt-2 flex items-center gap-2 font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                          <span class="text-amber-600 dark:text-amber-400 font-semibold">${group.exactTimeObj.formatted12}</span>
+                          <span>·</span>
+                          <span class="truncate">${escapeHtml(city.tz)}</span>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-col items-center gap-1 shrink-0">
+                        <!-- Lock as Target City Button -->
+                        <button type="button" data-lock-target="${city.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-white dark:hover:bg-slate-800 opacity-75 group-hover:opacity-100 transition-all" title="Lock ${escapeHtml(city.name)} as Target City">
+                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="7" />
+                            <path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                          </svg>
+                        </button>
+                        <!-- 1-Click Copy Button -->
+                        <button type="button" data-copy-city="${escapeHtml(city.name)}, ${escapeHtml(city.country)} — ${group.exactTimeObj.formatted12} (${group.offsetFormatted}, ${escapeHtml(city.tz)})" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 opacity-75 group-hover:opacity-100 transition-all" title="Copy city time & timezone">
+                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `
+            : `<div class="mt-3 text-xs text-slate-400 italic">No major curated cities match the current text filter in this offset (see IANA regions below).</div>`;
+
+          return `
+            <article class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm transition-all">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <button type="button" data-copy-city="${group.offsetFormatted} (${group.exactTimeObj.formatted12})" class="px-3 py-1.5 rounded-xl font-mono text-base font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition-colors" title="Click to copy UTC offset">
+                    ${group.offsetFormatted}
+                  </button>
+                  <span class="px-2.5 py-1 rounded-full text-xs font-medium border ${dayBadgeClasses}">
+                    ${group.dayLabel}
+                  </span>
+                  ${toleranceNote}
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                    ${formatRelativeDifference(group.offsetDeltaFromKnown, knownCity.name)}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-3 self-start sm:self-auto bg-slate-50 dark:bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                  <div>
+                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Exact Local Clock</div>
+                    <div class="font-mono text-lg font-bold text-amber-500 leading-tight">
+                      ${group.exactTimeObj.formatted12}
+                      <span class="text-xs font-normal text-slate-400 ml-1">(${group.exactTimeObj.formatted24})</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              ${citiesGridHtml}
+
+              ${buildOverlapMiniBarHtml(knownCity, group.offsetDeltaFromKnown)}
+
+              <details class="mt-3 group">
+                <summary class="cursor-pointer list-none inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 select-none py-1">
+                  <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                  <span>View all ${group.ianaZones.length} official IANA time zones in ${group.offsetFormatted}</span>
+                </summary>
+                <div class="mt-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800/80 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+                  ${group.ianaZones.map(tz => `
+                    <button type="button" data-copy-city="${escapeHtml(tz)} (${group.offsetFormatted}, ${group.exactTimeObj.formatted12})" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-500/50 transition-colors" title="Click to copy IANA zone">
+                      ${escapeHtml(tz)}
+                    </button>
+                  `).join('')}
+                </div>
+              </details>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /********************************************************************
+       * 8. SYNCHRONIZE INPUTS, URL HASH, & EVENT LISTENERS
+       ********************************************************************/
+      function syncInputsFromState() {
+        if (state.unknownCityId) {
+          syncUnknownClockFromTargetCity();
+        }
+        document.getElementById('knownHourInput').value = state.knownHour12;
+        document.getElementById('knownMinInput').value = String(state.knownMinute).padStart(2, '0');
+        document.getElementById('unknownHourInput').value = state.unknownHour12;
+        document.getElementById('unknownMinInput').value = String(state.unknownMinute).padStart(2, '0');
+
+        const activeKnownClasses = ['bg-emerald-500', 'text-slate-950', 'shadow-sm'];
+        const inactiveClasses = ['text-slate-500', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
+        const activeUnknownClasses = ['bg-amber-500', 'text-slate-950', 'shadow-sm'];
+
+        const setPeriodBtn = (btn, isActive, activeCls) => {
+          btn.classList.remove(...activeKnownClasses, ...activeUnknownClasses, ...inactiveClasses);
+          if (isActive) btn.classList.add(...activeCls);
+          else btn.classList.add(...inactiveClasses);
+        };
+
+        setPeriodBtn(document.getElementById('knownAmBtn'), state.knownPeriod === 'AM', activeKnownClasses);
+        setPeriodBtn(document.getElementById('knownPmBtn'), state.knownPeriod === 'PM', activeKnownClasses);
+        setPeriodBtn(document.getElementById('unknownAmBtn'), state.unknownPeriod === 'AM', activeUnknownClasses);
+        setPeriodBtn(document.getElementById('unknownPmBtn'), state.unknownPeriod === 'PM', activeUnknownClasses);
+
+        const liveBtn = document.getElementById('liveClockToggle');
+        const liveDot = document.getElementById('liveDot');
+        const liveText = document.getElementById('liveClockText');
+        if (state.isLiveKnownClock) {
+          liveBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+          liveDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping';
+          liveText.textContent = 'Live Now';
+        } else {
+          liveBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
+          liveDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
+          liveText.textContent = 'Manual Time';
+        }
+
+        document.querySelectorAll('.tolerance-btn').forEach(btn => {
+          const val = parseInt(btn.getAttribute('data-tolerance'), 10);
+          if (val === state.toleranceMinutes) {
+            btn.className = 'tolerance-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm border border-slate-200/80 dark:border-slate-700 transition-all';
+          } else {
+            btn.className = 'tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
+          }
+        });
+      }
+
+      function recalculateAndRender() {
+        computeMatchingTimeZones();
+        renderResultCards();
+        updateWorldMapOverlays();
+        updateUrlHashSilently();
+      }
+
+      function updateUrlHashSilently() {
+        const kTime = `${state.knownHour12}:${String(state.knownMinute).padStart(2, '0')}${state.knownPeriod}`;
+        const uTime = `${state.unknownHour12}:${String(state.unknownMinute).padStart(2, '0')}${state.unknownPeriod}`;
+        const params = new URLSearchParams();
+        params.set('known', state.knownCityId);
+        if (state.unknownCityId) params.set('target', state.unknownCityId);
+        params.set('kt', kTime);
+        params.set('ut', uTime);
+        params.set('tol', String(state.toleranceMinutes));
+        if (!state.isLiveKnownClock) params.set('live', '0');
+        try {
+          window.history.replaceState(null, '', `#${params.toString()}`);
+        } catch (_) {}
+      }
+
+      function loadStateFromUrlHash() {
+        if (!window.location.hash || window.location.hash.length < 2) return false;
+        try {
+          const params = new URLSearchParams(window.location.hash.slice(1));
+          const knownId = params.get('known');
+          if (knownId && getCityById(knownId)) {
+            state.knownCityId = knownId;
+          }
+          const targetId = params.get('target');
+          if (targetId && getCityById(targetId)) {
+            state.unknownCityId = targetId;
+            state.focusedCityId = targetId;
+          }
+          const parse12hParam = (str) => {
+            if (!str) return null;
+            const m = str.match(/^(\d{1,2}):(\d{2})(AM|PM)$/i);
+            if (!m) return null;
+            return {
+              hour12: Math.min(12, Math.max(1, parseInt(m[1], 10))),
+              minute: Math.min(59, Math.max(0, parseInt(m[2], 10))),
+              period: m[3].toUpperCase()
+            };
+          };
+
+          const kt = parse12hParam(params.get('kt'));
+          const ut = parse12hParam(params.get('ut'));
+          if (kt) {
+            state.knownHour12 = kt.hour12;
+            state.knownMinute = kt.minute;
+            state.knownPeriod = kt.period;
+            state.isLiveKnownClock = params.get('live') !== '0';
+          }
+          if (ut) {
+            state.unknownHour12 = ut.hour12;
+            state.unknownMinute = ut.minute;
+            state.unknownPeriod = ut.period;
+          }
+          const tol = parseInt(params.get('tol'), 10);
+          if ([0, 5, 15].includes(tol)) {
+            state.toleranceMinutes = tol;
+          }
+          return Boolean(kt || ut || targetId);
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function copyTextToClipboard(text) {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied: ${text}`);
+        } catch (_) {
+          showToast('Copied to clipboard');
+        }
+        document.body.removeChild(tempInput);
+      }
+
+      let toastTimer = null;
+      function showToast(message) {
+        const banner = document.getElementById('toastBanner');
+        const textEl = document.getElementById('toastText');
+        if (!banner || !textEl) return;
+        textEl.textContent = message;
+        banner.classList.remove('opacity-0', 'translate-y-2');
+        banner.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('opacity-0', 'translate-y-2');
+          banner.classList.remove('opacity-100', 'translate-y-0');
+        }, 2400);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      /********************************************************************
+       * 9. WIRE UP ALL DOM INTERACTIONS
+       ********************************************************************/
+      function bindEvents() {
+        // Theme Toggle
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+          renderWorldMapBase();
+          updateWorldMapOverlays();
+        });
+
+        // Share URL Button
+        document.getElementById('shareUrlBtn').addEventListener('click', () => {
+          updateUrlHashSilently();
+          copyTextToClipboard(window.location.href);
+        });
+
+        // 1. Known City Dropdown Trigger & Search
+        const knownMenu = document.getElementById('knownCityMenu');
+        const knownSearchInput = document.getElementById('knownCitySearchInput');
+        document.getElementById('knownCityTrigger').addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('unknownCityMenu').classList.add('hidden');
+          const isHidden = knownMenu.classList.contains('hidden');
+          if (isHidden) {
+            renderKnownCityDropdownList('');
+            knownSearchInput.value = '';
+            knownMenu.classList.remove('hidden');
+            setTimeout(() => knownSearchInput.focus(), 20);
+          } else {
+            knownMenu.classList.add('hidden');
+          }
+        });
+
+        knownSearchInput.addEventListener('input', (e) => {
+          renderKnownCityDropdownList(e.target.value);
+        });
+
+        document.getElementById('knownCityList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-select-known]');
+          if (!btn) return;
+          state.knownCityId = btn.getAttribute('data-select-known');
+          knownMenu.classList.add('hidden');
+          if (state.isLiveKnownClock) {
+            syncKnownClockToLive(false);
+          } else if (state.unknownCityId) {
+            syncUnknownClockFromTargetCity();
+          }
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+
+        // 2. Unknown / Target City Dropdown Trigger & Search
+        const unknownMenu = document.getElementById('unknownCityMenu');
+        const unknownSearchInput = document.getElementById('unknownCitySearchInput');
+        document.getElementById('unknownCityTrigger').addEventListener('click', (e) => {
+          e.stopPropagation();
+          knownMenu.classList.add('hidden');
+          const isHidden = unknownMenu.classList.contains('hidden');
+          if (isHidden) {
+            renderUnknownCityDropdownList('');
+            unknownSearchInput.value = '';
+            unknownMenu.classList.remove('hidden');
+            setTimeout(() => unknownSearchInput.focus(), 20);
+          } else {
+            unknownMenu.classList.add('hidden');
+          }
+        });
+
+        unknownSearchInput.addEventListener('input', (e) => {
+          renderUnknownCityDropdownList(e.target.value);
+        });
+
+        document.getElementById('unknownCityList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-select-unknown]');
+          if (!btn) return;
+          const chosenId = btn.getAttribute('data-select-unknown');
+          unknownMenu.classList.add('hidden');
+          selectUnknownTargetCity(chosenId || null);
+        });
+
+        document.getElementById('clearUnknownCityBtn').addEventListener('click', () => {
+          selectUnknownTargetCity(null);
+        });
+
+        // Swap Sides Button
+        document.getElementById('swapCitiesBtn').addEventListener('click', () => {
+          if (state.unknownCityId) {
+            const tempCityId = state.knownCityId;
+            state.knownCityId = state.unknownCityId;
+            state.unknownCityId = tempCityId;
+            state.focusedCityId = state.unknownCityId;
+          }
+          state.isLiveKnownClock = false;
+          const tempH = state.knownHour12;
+          const tempM = state.knownMinute;
+          const tempP = state.knownPeriod;
+          state.knownHour12 = state.unknownHour12;
+          state.knownMinute = state.unknownMinute;
+          state.knownPeriod = state.unknownPeriod;
+          state.unknownHour12 = tempH;
+          state.unknownMinute = tempM;
+          state.unknownPeriod = tempP;
+
+          syncInputsFromState();
+          recalculateAndRender();
+          showToast('Swapped Anchor and Target clocks');
+        });
+
+        // Close dropdowns on outside click
+        document.addEventListener('click', (e) => {
+          const knownWrap = document.getElementById('knownCityDropdownWrapper');
+          const unknownWrap = document.getElementById('unknownCityDropdownWrapper');
+          if (knownWrap && !knownWrap.contains(e.target)) knownMenu.classList.add('hidden');
+          if (unknownWrap && !unknownWrap.contains(e.target)) unknownMenu.classList.add('hidden');
+        });
+
+        // Live Clock Toggle & Sync Now
+        document.getElementById('liveClockToggle').addEventListener('click', () => {
+          state.isLiveKnownClock = !state.isLiveKnownClock;
+          if (state.isLiveKnownClock) {
+            syncKnownClockToLive(false);
+          }
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+
+        document.getElementById('syncNowBtn').addEventListener('click', () => {
+          state.isLiveKnownClock = true;
+          syncKnownClockToLive(false);
+          syncInputsFromState();
+          recalculateAndRender();
+          showToast(`Synced to live time in ${getSelectedKnownCity().name}`);
+        });
+
+        // Stepper buttons for Known & Unknown Hours/Minutes
+        document.querySelectorAll('[data-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const action = btn.getAttribute('data-step');
+            if (action.startsWith('known-')) {
+              state.isLiveKnownClock = false;
+              let mins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+              if (action === 'known-hour-up') mins += 60;
+              if (action === 'known-hour-down') mins -= 60;
+              if (action === 'known-min-up') mins += 1;
+              if (action === 'known-min-down') mins -= 1;
+              const next = fromMinutesSinceMidnight(mins);
+              state.knownHour12 = next.hour12;
+              state.knownMinute = next.minute;
+              state.knownPeriod = next.period;
+              if (state.unknownCityId) syncUnknownClockFromTargetCity();
+            } else {
+              // Manually stepping Unknown clock switches to Mystery Time Mode
+              state.unknownCityId = null;
+              let mins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+              if (action === 'unknown-hour-up') mins += 60;
+              if (action === 'unknown-hour-down') mins -= 60;
+              if (action === 'unknown-min-up') mins += 1;
+              if (action === 'unknown-min-down') mins -= 1;
+              const next = fromMinutesSinceMidnight(mins);
+              state.unknownHour12 = next.hour12;
+              state.unknownMinute = next.minute;
+              state.unknownPeriod = next.period;
+            }
+            syncInputsFromState();
+            recalculateAndRender();
+          });
+        });
+
+        // Direct Keyboard Input for Known & Unknown Time Fields
+        const bindNumericInput = (id, onUpdate) => {
+          const el = document.getElementById(id);
+          el.addEventListener('input', () => {
+            const val = parseInt(el.value, 10);
+            if (!isNaN(val)) {
+              onUpdate(val);
+              recalculateAndRender();
+            }
+          });
+          el.addEventListener('blur', () => {
+            syncInputsFromState();
+          });
+        };
+
+        bindNumericInput('knownHourInput', (val) => {
+          state.isLiveKnownClock = false;
+          state.knownHour12 = Math.min(12, Math.max(1, val));
+          if (state.unknownCityId) syncUnknownClockFromTargetCity();
+        });
+        bindNumericInput('knownMinInput', (val) => {
+          state.isLiveKnownClock = false;
+          state.knownMinute = Math.min(59, Math.max(0, val));
+          if (state.unknownCityId) syncUnknownClockFromTargetCity();
+        });
+        bindNumericInput('unknownHourInput', (val) => {
+          state.unknownCityId = null;
+          state.unknownHour12 = Math.min(12, Math.max(1, val));
+        });
+        bindNumericInput('unknownMinInput', (val) => {
+          state.unknownCityId = null;
+          state.unknownMinute = Math.min(59, Math.max(0, val));
+        });
+
+        // AM / PM Toggle Buttons
+        document.getElementById('knownAmBtn').addEventListener('click', () => {
+          state.isLiveKnownClock = false;
+          state.knownPeriod = 'AM';
+          if (state.unknownCityId) syncUnknownClockFromTargetCity();
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+        document.getElementById('knownPmBtn').addEventListener('click', () => {
+          state.isLiveKnownClock = false;
+          state.knownPeriod = 'PM';
+          if (state.unknownCityId) syncUnknownClockFromTargetCity();
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+        document.getElementById('unknownAmBtn').addEventListener('click', () => {
+          state.unknownCityId = null;
+          state.unknownPeriod = 'AM';
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+        document.getElementById('unknownPmBtn').addEventListener('click', () => {
+          state.unknownCityId = null;
+          state.unknownPeriod = 'PM';
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+
+        // Quick Shift Preset Buttons
+        document.querySelectorAll('.preset-shift-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.unknownCityId = null;
+            const shiftMins = parseInt(btn.getAttribute('data-shift'), 10);
+            const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+            const target = fromMinutesSinceMidnight(knownMins + shiftMins);
+            state.unknownHour12 = target.hour12;
+            state.unknownMinute = target.minute;
+            state.unknownPeriod = target.period;
+            syncInputsFromState();
+            recalculateAndRender();
+          });
+        });
+
+        document.getElementById('matchKnownTimeBtn').addEventListener('click', () => {
+          state.unknownCityId = null;
+          state.unknownHour12 = state.knownHour12;
+          state.unknownMinute = state.knownMinute;
+          state.unknownPeriod = state.knownPeriod;
+          syncInputsFromState();
+          recalculateAndRender();
+        });
+
+        // Tolerance Mode Buttons
+        document.querySelectorAll('.tolerance-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.toleranceMinutes = parseInt(btn.getAttribute('data-tolerance'), 10);
+            syncInputsFromState();
+            recalculateAndRender();
+          });
+        });
+
+        // Filter Matched Cities Input
+        document.getElementById('filterMatchedInput').addEventListener('input', (e) => {
+          state.filterText = e.target.value;
+          renderResultCards();
+        });
+
+        // Map Toolbar Controls
+        document.getElementById('toggleSolarBtn').addEventListener('click', (e) => {
+          state.showSolarTerminator = !state.showSolarTerminator;
+          e.currentTarget.classList.toggle('opacity-50', !state.showSolarTerminator);
+          updateWorldMapOverlays();
+        });
+
+        document.getElementById('toggleArcsBtn').addEventListener('click', (e) => {
+          state.showGeodesicArcs = !state.showGeodesicArcs;
+          e.currentTarget.classList.toggle('opacity-50', !state.showGeodesicArcs);
+          updateWorldMapOverlays();
+        });
+
+        document.getElementById('toggleProjectionBtn').addEventListener('click', () => {
+          state.projectionType = state.projectionType === 'naturalEarth' ? 'equirectangular' : 'naturalEarth';
+          document.getElementById('projectionLabel').textContent = state.projectionType === 'naturalEarth' ? 'Natural Earth' : 'Equirectangular';
+          renderWorldMapBase();
+          updateWorldMapOverlays();
+        });
+
+        document.getElementById('zoomInBtn').addEventListener('click', () => {
+          if (mapSvg && mapZoomBehavior) mapSvg.transition().duration(250).call(mapZoomBehavior.scaleBy, 1.45);
+        });
+        document.getElementById('zoomOutBtn').addEventListener('click', () => {
+          if (mapSvg && mapZoomBehavior) mapSvg.transition().duration(250).call(mapZoomBehavior.scaleBy, 0.7);
+        });
+        document.getElementById('zoomResetBtn').addEventListener('click', () => {
+          if (mapSvg && mapZoomBehavior) mapSvg.transition().duration(300).call(mapZoomBehavior.transform, d3.zoomIdentity);
+        });
+
+        // Delegated Clicks on Direct Comparison Banner
+        document.getElementById('directComparisonBanner').addEventListener('click', (e) => {
+          const copyBtn = e.target.closest('[data-copy-city]');
+          if (copyBtn) {
+            copyTextToClipboard(copyBtn.getAttribute('data-copy-city'));
+          }
+        });
+
+        // Delegated Clicks inside Results Container (Copy, Lock Target, Focus City, Fallback Snap)
+        document.getElementById('resultsContainer').addEventListener('click', (e) => {
+          const copyBtn = e.target.closest('[data-copy-city]');
+          if (copyBtn) {
+            e.stopPropagation();
+            copyTextToClipboard(copyBtn.getAttribute('data-copy-city'));
+            return;
+          }
+
+          const lockBtn = e.target.closest('[data-lock-target]');
+          if (lockBtn) {
+            e.stopPropagation();
+            selectUnknownTargetCity(lockBtn.getAttribute('data-lock-target'));
+            return;
+          }
+
+          const focusEl = e.target.closest('[data-focus-city]');
+          if (focusEl) {
+            focusCityOnMapAndCard(focusEl.getAttribute('data-focus-city'));
+            return;
+          }
+
+          const snapBtn = e.target.closest('[data-enable-snap]');
+          if (snapBtn) {
+            state.toleranceMinutes = parseInt(snapBtn.getAttribute('data-enable-snap'), 10);
+            syncInputsFromState();
+            recalculateAndRender();
+            return;
+          }
+
+          const applyExactBtn = e.target.closest('[data-apply-exact-mins]');
+          if (applyExactBtn) {
+            state.unknownCityId = null;
+            const [h, m, p] = applyExactBtn.getAttribute('data-apply-exact-mins').split(':');
+            state.unknownHour12 = parseInt(h, 10);
+            state.unknownMinute = parseInt(m, 10);
+            state.unknownPeriod = p;
+            syncInputsFromState();
+            recalculateAndRender();
+          }
+        });
+
+        // Live 15-second background tick when "Live Now" mode is enabled
+        setInterval(() => {
+          if (state.isLiveKnownClock) {
+            syncKnownClockToLive(true);
+            syncInputsFromState();
+            recalculateAndRender();
+          }
+        }, 15000);
+      }
+
+      /********************************************************************
+       * 10. INITIALIZE APPLICATION ON LOAD
+       ********************************************************************/
+      window.addEventListener('DOMContentLoaded', () => {
+        const catalogCountEl = document.getElementById('knownCatalogCount');
+        if (catalogCountEl) {
+          catalogCountEl.textContent = `${ENRICHED_CITIES.length} map cities · ${SEARCHABLE_DIRECTORY.length} total`;
+        }
+
+        const loadedFromHash = loadStateFromUrlHash();
+        if (!loadedFromHash) {
+          syncKnownClockToLive(false);
+          const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+          const defaultUnknown = fromMinutesSinceMidnight(knownMins - 360);
+          state.unknownHour12 = defaultUnknown.hour12;
+          state.unknownMinute = defaultUnknown.minute;
+          state.unknownPeriod = defaultUnknown.period;
+        }
+
+        initWorldMap();
+        syncInputsFromState();
+        bindEvents();
+        recalculateAndRender();
+      });
+    })();
+  </script>
+</body>
+</html>
