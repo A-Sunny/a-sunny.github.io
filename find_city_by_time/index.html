@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Find City by Time — Reverse Time Zone Finder</title>
+  <title>Find City by Time</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -98,6 +98,55 @@
     .glass-panel {
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Custom Range Slider for Longitudinal Offset Band Scrubber */
+    .offset-band-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    .offset-band-slider:focus {
+      outline: none;
+    }
+    .offset-band-slider::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 9999px;
+    }
+    .offset-band-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2.5px solid #0f172a;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+      margin-top: -6px;
+      transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .offset-band-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #fbbf24;
+      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.32), 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+    .offset-band-slider::-moz-range-track {
+      height: 8px;
+      border-radius: 9999px;
+    }
+    .offset-band-slider::-moz-range-thumb {
+      height: 20px;
+      width: 20px;
+      border-radius: 9999px;
+      background: #f59e0b;
+      border: 2.5px solid #0f172a;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .offset-band-slider::-moz-range-thumb:hover {
+      transform: scale(1.12);
+      background: #fbbf24;
     }
   </style>
 </head>
@@ -478,6 +527,91 @@
             UTC Reference: <span id="utcClockReadout" class="font-semibold text-sky-600 dark:text-sky-400">09:43 UTC</span>
           </div>
           <div id="focusedCityReadout" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 glass-panel text-[11px] font-mono text-amber-700 dark:text-amber-300 shadow-sm"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Longitudinal Offset Band Slider Bar -->
+      <div class="px-4 sm:px-6 py-4 bg-slate-50/90 dark:bg-slate-950/80 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
+        <!-- Top Info Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Offset Band Scrubber</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">— Slide left (West) or right (East) to sweep across longitudinal time zones</span>
+          </div>
+
+          <!-- Active Band Live Readout Pill -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="sliderBandReadout" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-200 shadow-sm">
+              Band: <span class="font-bold text-sky-600 dark:text-sky-400">UTC+00:00</span> · <span class="font-bold text-amber-500">09:43 AM</span> · <span class="text-slate-500 dark:text-slate-400">-6h from Dhaka</span>
+            </div>
+            <button id="snapSliderToAnchorBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 transition-colors" title="Snap offset band to Anchor City time zone">
+              Anchor (<span id="sliderAnchorOffsetText">UTC+06:00</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Middle Slider Controls Row -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Left Nudge Buttons (West) -->
+          <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0.5 shrink-0 shadow-sm">
+            <button type="button" data-slider-step="-60" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-sky-500 transition-colors" title="Shift band 1 hour West (-60m)">
+              −1h
+            </button>
+            <button type="button" data-slider-step="-15" class="px-2 py-1 rounded-lg text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-500 transition-colors" title="Shift band 15 mins West (-15m)">
+              −15m
+            </button>
+          </div>
+
+          <!-- Slider Track + Anchor Marker + Ruler Ticks -->
+          <div class="relative flex-1 pt-2 pb-5">
+            <!-- Anchor City Reference Marker on Track -->
+            <div id="sliderAnchorMarker" class="pointer-events-none absolute top-0 -translate-x-1/2 z-10 flex flex-col items-center transition-all duration-150" style="left: 69.23%;">
+              <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-500/40 text-[9px] font-mono font-semibold text-emerald-600 dark:text-emerald-300 leading-tight whitespace-nowrap" id="sliderAnchorPinLabel">
+                Dhaka
+              </span>
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>
+            </div>
+
+            <!-- Range Input (-720 mins = UTC-12:00 to +840 mins = UTC+14:00, step 15 mins) -->
+            <div class="relative flex items-center">
+              <div id="sliderTrackBg" class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden pointer-events-none absolute inset-x-0"></div>
+              <input
+                id="offsetBandSlider"
+                type="range"
+                min="-720"
+                max="840"
+                step="15"
+                value="0"
+                aria-label="Longitudinal UTC offset band slider"
+                class="offset-band-slider relative z-20 w-full"
+              />
+            </div>
+
+            <!-- Clickable UTC Meridian Scale Ticks -->
+            <div class="absolute inset-x-0 bottom-0 h-4 text-[9.5px] font-mono text-slate-400 dark:text-slate-500 select-none">
+              <button type="button" data-slider-jump="-720" style="left: 0%;" class=" absolute -translate-x-0 hover:text-sky-500 transition-colors" title="Jump to UTC-12:00">-12</button>
+              <button type="button" data-slider-jump="-540" style="left: 11.54%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-09:00">-9</button>
+              <button type="button" data-slider-jump="-360" style="left: 23.08%;" class="absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-06:00">-6</button>
+              <button type="button" data-slider-jump="-180" style="left: 34.62%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-03:00">-3</button>
+              <button type="button" data-slider-jump="0" style="left: 46.15%;" class="absolute -translate-x-1/2 font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-500 transition-colors" title="Jump to UTC+00:00">UTC 0</button>
+              <button type="button" data-slider-jump="180" style="left: 57.69%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+03:00">+3</button>
+              <button type="button" data-slider-jump="360" style="left: 69.23%;" class="absolute -translate-x-1/2 hover:text-emerald-500 transition-colors" title="Jump to UTC+06:00 (Dhaka)">+6</button>
+              <button type="button" data-slider-jump="540" style="left: 80.77%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+09:00">+9</button>
+              <button type="button" data-slider-jump="720" style="left: 92.31%;" class="absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+12:00">+12</button>
+              <button type="button" data-slider-jump="840" style="left: 100%;" class="absolute -translate-x-full hover:text-sky-500 transition-colors" title="Jump to UTC+14:00">+14</button>
+            </div>
+          </div>
+
+          <!-- Right Nudge Buttons (East) -->
+          <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0.5 shrink-0 shadow-sm">
+            <button type="button" data-slider-step="15" class="px-2 py-1 rounded-lg text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-500 transition-colors" title="Shift band 15 mins East (+15m)">
+              +15m
+            </button>
+            <button type="button" data-slider-step="60" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-sky-500 transition-colors" title="Shift band 1 hour East (+60m)">
+              +1h
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -1026,6 +1160,7 @@
         toleranceMinutes: 0, // 0 = Exact, 5 = ±5m, 15 = ±15m Snap
         filterText: '',
         focusedCityId: null,
+        activeSliderOffset: 0, // Tracks current longitudinal UTC offset in minutes (-720 to +840)
 
         // Map settings
         showSolarTerminator: true,
@@ -1197,6 +1332,7 @@
               exactTimeObj,
               minuteDiscrepancy: circularDiff,
               isLockedTargetOffset: Boolean(isLockedTargetOffset),
+              isSliderPreferredOffset: state.activeSliderOffset !== null && candidateOffset === state.activeSliderOffset,
               cities: citiesForOffset,
               ianaZones
             });
@@ -1205,6 +1341,7 @@
 
         matchedGroups.sort((a, b) => {
           if (a.isLockedTargetOffset !== b.isLockedTargetOffset) return a.isLockedTargetOffset ? -1 : 1;
+          if (a.isSliderPreferredOffset !== b.isSliderPreferredOffset) return a.isSliderPreferredOffset ? -1 : 1;
           if (a.minuteDiscrepancy !== b.minuteDiscrepancy) return a.minuteDiscrepancy - b.minuteDiscrepancy;
           if (b.cities.length !== a.cities.length) return b.cities.length - a.cities.length;
           return a.offsetMinutes - b.offsetMinutes;
@@ -1415,32 +1552,50 @@
         if (state.showSolarTerminator) {
           const dayOfYear = Math.floor((referenceNow - new Date(referenceNow.getFullYear(), 0, 0)) / 86400000);
           const sunDeclination = -23.44 * Math.cos((2 * Math.PI / 365) * (dayOfYear + 10));
-          const subsolarLon = ((720 - utcMins) / 4);
+          const subsolarLon = -((utcMins - 720) / 4);
           let antiSunLon = subsolarLon + 180;
           if (antiSunLon > 180) antiSunLon -= 360;
+          if (antiSunLon < -180) antiSunLon += 360;
           const antiSunLat = -sunDeclination;
 
-          const nightCircle = d3.geoCircle().center([antiSunLon, antiSunLat]).radius(90)();
+          const nightCircle = d3.geoCircle()
+            .center([antiSunLon, antiSunLat])
+            .radius(90)();
+
           solarLayer.append('path')
             .datum(nightCircle)
             .attr('d', pathGen)
-            .attr('fill', isDark ? 'rgba(2, 6, 23, 0.48)' : 'rgba(15, 23, 42, 0.16)')
-            .attr('stroke', isDark ? 'rgba(251, 191, 36, 0.32)' : 'rgba(217, 119, 6, 0.35)')
-            .attr('stroke-width', 1)
-            .attr('stroke-dasharray', '4 3');
+            .attr('fill', isDark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.14)')
+            .attr('stroke', isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(14, 116, 144, 0.25)')
+            .attr('stroke-width', 0.8);
         }
 
-        // 2. Longitudinal Offset Bands for Matched Groups
+        // 2. Longitudinal Offset Bands for Matched Groups (plus active scrubber band)
         offsetBandLayer.selectAll('*').remove();
+        const drawnBandOffsets = new Set();
         state.matchedGroups.forEach(group => {
+          drawnBandOffsets.add(group.offsetMinutes);
           const bandPoly = createLongitudeBandGeoJson(group.offsetMinutes);
+          const isPrimarySliderBand = state.activeSliderOffset !== null && group.offsetMinutes === state.activeSliderOffset;
           offsetBandLayer.append('path')
             .datum(bandPoly)
             .attr('d', pathGen)
             .attr('fill', 'url(#offsetBandGradient)')
-            .attr('stroke', 'rgba(56, 189, 248, 0.45)')
-            .attr('stroke-width', 0.9);
+            .attr('stroke', isPrimarySliderBand ? 'rgba(245, 158, 11, 0.8)' : 'rgba(56, 189, 248, 0.45)')
+            .attr('stroke-width', isPrimarySliderBand ? 1.4 : 0.9);
         });
+
+        // If user scrubbed to an intermediate 15-min offset with no exact IANA match, still render the band on the map
+        if (state.activeSliderOffset !== null && !drawnBandOffsets.has(state.activeSliderOffset)) {
+          const scrubberBandPoly = createLongitudeBandGeoJson(state.activeSliderOffset);
+          offsetBandLayer.append('path')
+            .datum(scrubberBandPoly)
+            .attr('d', pathGen)
+            .attr('fill', 'url(#offsetBandGradient)')
+            .attr('stroke', 'rgba(245, 158, 11, 0.75)')
+            .attr('stroke-dasharray', '4 2')
+            .attr('stroke-width', 1.25);
+        }
 
         // Gather all matched geo-referenced cities across matched groups
         const matchedCities = [];
@@ -1701,10 +1856,115 @@
         if (!city) return;
         state.unknownCityId = city.id;
         state.focusedCityId = city.id;
+        state.activeSliderOffset = city.offsetMinutes;
         syncUnknownClockFromTargetCity();
         syncInputsFromState();
         recalculateAndRender();
         showToast(`Selected target city: ${city.flag} ${city.name}, ${city.country}`);
+      }
+
+      /**
+       * Applies a target UTC offset (in minutes, -720 to +840) from the Longitudinal Offset Band Slider,
+       * updating the Unknown 12-Hour AM/PM clock, unlocking any single-city lock, and refreshing map & cards.
+       */
+      function applyOffsetBandFromSlider(targetOffsetMins) {
+        const clamped = Math.max(-720, Math.min(840, Math.round(targetOffsetMins / 15) * 15));
+        state.activeSliderOffset = clamped;
+        state.unknownCityId = null;
+        state.focusedCityId = null;
+
+        const knownCity = getSelectedKnownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const targetTotalMins = knownMins + (clamped - knownCity.offsetMinutes);
+        const parsed = fromMinutesSinceMidnight(targetTotalMins);
+
+        state.unknownHour12 = parsed.hour12;
+        state.unknownMinute = parsed.minute;
+        state.unknownPeriod = parsed.period;
+
+        syncInputsFromState();
+        recalculateAndRender();
+      }
+
+      /**
+       * Synchronizes the Longitudinal Offset Band Slider position, track fill, Anchor marker,
+       * and live telemetry readout pill with the current application state.
+       */
+      function syncSliderUI() {
+        const sliderEl = document.getElementById('offsetBandSlider');
+        const readoutEl = document.getElementById('sliderBandReadout');
+        const trackBgEl = document.getElementById('sliderTrackBg');
+        const anchorMarkerEl = document.getElementById('sliderAnchorMarker');
+        const anchorPinLabelEl = document.getElementById('sliderAnchorPinLabel');
+        const anchorOffsetTextEl = document.getElementById('sliderAnchorOffsetText');
+        if (!sliderEl) return;
+
+        const knownCity = getSelectedKnownCity();
+        const lockedTargetCity = getSelectedUnknownCity();
+        const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
+        const unknownMins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
+
+        // Determine the active offset to represent on the slider
+        let activeOffset = state.activeSliderOffset;
+        if (lockedTargetCity) {
+          activeOffset = lockedTargetCity.offsetMinutes;
+        } else if (state.matchedGroups.length > 0) {
+          const matchesCurrentSlider = state.matchedGroups.some(g => g.offsetMinutes === state.activeSliderOffset);
+          if (!matchesCurrentSlider) {
+            activeOffset = state.matchedGroups[0].offsetMinutes;
+          }
+        } else {
+          let rawDelta = unknownMins - knownMins;
+          if (rawDelta > 720) rawDelta -= 1440;
+          if (rawDelta < -720) rawDelta += 1440;
+          activeOffset = Math.max(-720, Math.min(840, Math.round((knownCity.offsetMinutes + rawDelta) / 15) * 15));
+        }
+
+        state.activeSliderOffset = activeOffset;
+        sliderEl.value = String(activeOffset);
+
+        // Position Anchor City marker along [-720, +840] (total span = 1560 mins)
+        const minOffset = -720;
+        const maxOffset = 840;
+        const totalSpan = maxOffset - minOffset; // 1560
+        const anchorPct = Math.max(0, Math.min(100, ((knownCity.offsetMinutes - minOffset) / totalSpan) * 100));
+        const activePct = Math.max(0, Math.min(100, ((activeOffset - minOffset) / totalSpan) * 100));
+
+        if (anchorMarkerEl) {
+          anchorMarkerEl.style.left = `${anchorPct.toFixed(2)}%`;
+        }
+        if (anchorPinLabelEl) {
+          anchorPinLabelEl.textContent = `${knownCity.flag} ${knownCity.name}`;
+        }
+        if (anchorOffsetTextEl) {
+          anchorOffsetTextEl.textContent = knownCity.offsetFormatted;
+        }
+
+        // Highlight track span between Anchor City offset and Active Band offset
+        if (trackBgEl) {
+          const isDark = document.documentElement.classList.contains('dark');
+          const baseTrack = isDark ? '#1e293b' : '#e2e8f0';
+          const startPct = Math.min(anchorPct, activePct);
+          const endPct = Math.max(anchorPct, activePct);
+          trackBgEl.style.background = `linear-gradient(to right, ${baseTrack} 0%, ${baseTrack} ${startPct}%, rgba(56, 189, 248, 0.55) ${startPct}%, rgba(245, 158, 11, 0.75) ${endPct}%, ${baseTrack} ${endPct}%, ${baseTrack} 100%)`;
+        }
+
+        // Update live telemetry readout pill
+        if (readoutEl) {
+          const bandFormatted = formatUtcOffset(activeOffset);
+          const deltaFromKnown = activeOffset - knownCity.offsetMinutes;
+          const bandLocalMins = knownMins + deltaFromKnown;
+          const bandTimeObj = fromMinutesSinceMidnight(bandLocalMins);
+          const matchingGroup = state.matchedGroups.find(g => g.offsetMinutes === activeOffset);
+          const cityCount = matchingGroup ? matchingGroup.cities.length : ENRICHED_CITIES.filter(c => c.offsetMinutes === activeOffset).length;
+
+          readoutEl.innerHTML = `
+            Band: <span class="font-bold text-sky-600 dark:text-sky-400">${bandFormatted}</span>
+            · <span class="font-bold text-amber-500">${bandTimeObj.formatted12}</span>
+            · <span class="text-slate-500 dark:text-slate-400">${escapeHtml(formatRelativeDifference(deltaFromKnown, knownCity.name))}</span>
+            · <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${cityCount} ${cityCount === 1 ? 'city' : 'cities'}</span>
+          `;
+        }
       }
 
       /********************************************************************
@@ -2237,89 +2497,82 @@
 
       function recalculateAndRender() {
         computeMatchingTimeZones();
+        syncSliderUI();
         renderResultCards();
         updateWorldMapOverlays();
         updateUrlHashSilently();
       }
 
       function updateUrlHashSilently() {
-        const kTime = `${state.knownHour12}:${String(state.knownMinute).padStart(2, '0')}${state.knownPeriod}`;
-        const uTime = `${state.unknownHour12}:${String(state.unknownMinute).padStart(2, '0')}${state.unknownPeriod}`;
-        const params = new URLSearchParams();
-        params.set('known', state.knownCityId);
-        if (state.unknownCityId) params.set('target', state.unknownCityId);
-        params.set('kt', kTime);
-        params.set('ut', uTime);
-        params.set('tol', String(state.toleranceMinutes));
-        if (!state.isLiveKnownClock) params.set('live', '0');
         try {
-          window.history.replaceState(null, '', `#${params.toString()}`);
-        } catch (_) {}
+          const kTime = `${String(state.knownHour12).padStart(2, '0')}${String(state.knownMinute).padStart(2, '0')}${state.knownPeriod}`;
+          const uTime = `${String(state.unknownHour12).padStart(2, '0')}${String(state.unknownMinute).padStart(2, '0')}${state.unknownPeriod}`;
+          const targetParam = state.unknownCityId ? `&target=${encodeURIComponent(state.unknownCityId)}` : '';
+          const hash = `#known=${encodeURIComponent(state.knownCityId)}&t1=${kTime}&t2=${uTime}&tol=${state.toleranceMinutes}${targetParam}`;
+          window.history.replaceState(null, '', hash);
+        } catch (_) {
+          // Ignore in restricted iframe environments
+        }
       }
 
       function loadStateFromUrlHash() {
-        if (!window.location.hash || window.location.hash.length < 2) return false;
-        try {
-          const params = new URLSearchParams(window.location.hash.slice(1));
-          const knownId = params.get('known');
-          if (knownId && getCityById(knownId)) {
-            state.knownCityId = knownId;
-          }
-          const targetId = params.get('target');
-          if (targetId && getCityById(targetId)) {
-            state.unknownCityId = targetId;
-            state.focusedCityId = targetId;
-          }
-          const parse12hParam = (str) => {
-            if (!str) return null;
-            const m = str.match(/^(\d{1,2}):(\d{2})(AM|PM)$/i);
-            if (!m) return null;
-            return {
-              hour12: Math.min(12, Math.max(1, parseInt(m[1], 10))),
-              minute: Math.min(59, Math.max(0, parseInt(m[2], 10))),
-              period: m[3].toUpperCase()
-            };
-          };
+        const hash = window.location.hash.replace(/^#/, '');
+        if (!hash) return false;
+        const params = new URLSearchParams(hash);
+        let applied = false;
 
-          const kt = parse12hParam(params.get('kt'));
-          const ut = parse12hParam(params.get('ut'));
-          if (kt) {
-            state.knownHour12 = kt.hour12;
-            state.knownMinute = kt.minute;
-            state.knownPeriod = kt.period;
-            state.isLiveKnownClock = params.get('live') !== '0';
-          }
-          if (ut) {
-            state.unknownHour12 = ut.hour12;
-            state.unknownMinute = ut.minute;
-            state.unknownPeriod = ut.period;
-          }
-          const tol = parseInt(params.get('tol'), 10);
-          if ([0, 5, 15].includes(tol)) {
-            state.toleranceMinutes = tol;
-          }
-          return Boolean(kt || ut || targetId);
-        } catch (_) {
-          return false;
+        const known = params.get('known');
+        if (known && SEARCHABLE_DIRECTORY.some(c => c.id === known)) {
+          state.knownCityId = known;
+          applied = true;
         }
+
+        const parse12hParam = (str) => {
+          if (!str) return null;
+          const match = /^(\d{1,2})(\d{2})(AM|PM)$/i.exec(str.trim());
+          if (!match) return null;
+          const h = Math.min(12, Math.max(1, parseInt(match[1], 10)));
+          const m = Math.min(59, Math.max(0, parseInt(match[2], 10)));
+          const p = match[3].toUpperCase();
+          return { h, m, p };
+        };
+
+        const t1 = parse12hParam(params.get('t1'));
+        if (t1) {
+          state.knownHour12 = t1.h;
+          state.knownMinute = t1.m;
+          state.knownPeriod = t1.p;
+          state.isLiveKnownClock = false;
+          applied = true;
+        }
+
+        const t2 = parse12hParam(params.get('t2'));
+        if (t2) {
+          state.unknownHour12 = t2.h;
+          state.unknownMinute = t2.m;
+          state.unknownPeriod = t2.p;
+          applied = true;
+        }
+
+        const tol = parseInt(params.get('tol'), 10);
+        if ([0, 5, 15].includes(tol)) {
+          state.toleranceMinutes = tol;
+          applied = true;
+        }
+
+        const target = params.get('target');
+        if (target && SEARCHABLE_DIRECTORY.some(c => c.id === target)) {
+          state.unknownCityId = target;
+          state.focusedCityId = target;
+          applied = true;
+        }
+
+        return applied;
       }
 
-      function copyTextToClipboard(text) {
-        const tempInput = document.createElement('textarea');
-        tempInput.value = text;
-        tempInput.style.position = 'fixed';
-        tempInput.style.opacity = '0';
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        try {
-          document.execCommand('copy');
-          showToast(`Copied: ${text}`);
-        } catch (_) {
-          showToast('Copied to clipboard');
-        }
-        document.body.removeChild(tempInput);
-      }
-
+      /********************************************************************
+       * 9. CLIPBOARD, TOAST, & HTML ESCAPE UTILITIES
+       ********************************************************************/
       let toastTimer = null;
       function showToast(message) {
         const banner = document.getElementById('toastBanner');
@@ -2328,29 +2581,46 @@
         textEl.textContent = message;
         banner.classList.remove('opacity-0', 'translate-y-2');
         banner.classList.add('opacity-100', 'translate-y-0');
+
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          banner.classList.add('opacity-0', 'translate-y-2');
           banner.classList.remove('opacity-100', 'translate-y-0');
-        }, 2400);
+          banner.classList.add('opacity-0', 'translate-y-2');
+        }, 2300);
+      }
+
+      function copyTextToClipboard(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied: ${text}`);
+        } catch (err) {
+          showToast('Could not copy automatically');
+        }
+        document.body.removeChild(textarea);
       }
 
       function escapeHtml(str) {
-        return String(str)
+        return String(str || '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
-      /********************************************************************
-       * 9. WIRE UP ALL DOM INTERACTIONS
-       ********************************************************************/
       function bindEvents() {
         // Theme Toggle
         document.getElementById('themeToggleBtn').addEventListener('click', () => {
           document.documentElement.classList.toggle('dark');
           renderWorldMapBase();
+          syncSliderUI();
           updateWorldMapOverlays();
         });
 
@@ -2497,6 +2767,7 @@
             } else {
               // Manually stepping Unknown clock switches to Mystery Time Mode
               state.unknownCityId = null;
+              state.activeSliderOffset = null;
               let mins = toMinutesSinceMidnight(state.unknownHour12, state.unknownMinute, state.unknownPeriod);
               if (action === 'unknown-hour-up') mins += 60;
               if (action === 'unknown-hour-down') mins -= 60;
@@ -2539,10 +2810,12 @@
         });
         bindNumericInput('unknownHourInput', (val) => {
           state.unknownCityId = null;
+          state.activeSliderOffset = null;
           state.unknownHour12 = Math.min(12, Math.max(1, val));
         });
         bindNumericInput('unknownMinInput', (val) => {
           state.unknownCityId = null;
+          state.activeSliderOffset = null;
           state.unknownMinute = Math.min(59, Math.max(0, val));
         });
 
@@ -2563,12 +2836,14 @@
         });
         document.getElementById('unknownAmBtn').addEventListener('click', () => {
           state.unknownCityId = null;
+          state.activeSliderOffset = null;
           state.unknownPeriod = 'AM';
           syncInputsFromState();
           recalculateAndRender();
         });
         document.getElementById('unknownPmBtn').addEventListener('click', () => {
           state.unknownCityId = null;
+          state.activeSliderOffset = null;
           state.unknownPeriod = 'PM';
           syncInputsFromState();
           recalculateAndRender();
@@ -2579,6 +2854,8 @@
           btn.addEventListener('click', () => {
             state.unknownCityId = null;
             const shiftMins = parseInt(btn.getAttribute('data-shift'), 10);
+            const knownCity = getSelectedKnownCity();
+            state.activeSliderOffset = Math.max(-720, Math.min(840, knownCity.offsetMinutes + shiftMins));
             const knownMins = toMinutesSinceMidnight(state.knownHour12, state.knownMinute, state.knownPeriod);
             const target = fromMinutesSinceMidnight(knownMins + shiftMins);
             state.unknownHour12 = target.hour12;
@@ -2591,12 +2868,51 @@
 
         document.getElementById('matchKnownTimeBtn').addEventListener('click', () => {
           state.unknownCityId = null;
+          state.activeSliderOffset = getSelectedKnownCity().offsetMinutes;
           state.unknownHour12 = state.knownHour12;
           state.unknownMinute = state.knownMinute;
           state.unknownPeriod = state.knownPeriod;
           syncInputsFromState();
           recalculateAndRender();
         });
+
+        // Longitudinal Offset Band Slider Input & Controls
+        const offsetBandSlider = document.getElementById('offsetBandSlider');
+        if (offsetBandSlider) {
+          offsetBandSlider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (!isNaN(val)) {
+              applyOffsetBandFromSlider(val);
+            }
+          });
+        }
+
+        // Left / Right Nudge Buttons (-1h, -15m, +15m, +1h)
+        document.querySelectorAll('[data-slider-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const step = parseInt(btn.getAttribute('data-slider-step'), 10);
+            const current = state.activeSliderOffset !== null ? state.activeSliderOffset : 0;
+            applyOffsetBandFromSlider(current + step);
+          });
+        });
+
+        // Clickable UTC Meridian Scale Ticks (-12, -9, -6, -3, UTC 0, +3, +6, +9, +12, +14)
+        document.querySelectorAll('[data-slider-jump]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetOffset = parseInt(btn.getAttribute('data-slider-jump'), 10);
+            applyOffsetBandFromSlider(targetOffset);
+          });
+        });
+
+        // Snap Band to Anchor City Button
+        const snapAnchorBtn = document.getElementById('snapSliderToAnchorBtn');
+        if (snapAnchorBtn) {
+          snapAnchorBtn.addEventListener('click', () => {
+            const knownCity = getSelectedKnownCity();
+            applyOffsetBandFromSlider(knownCity.offsetMinutes);
+            showToast(`Snapped offset band to ${knownCity.name} (${knownCity.offsetFormatted})`);
+          });
+        }
 
         // Tolerance Mode Buttons
         document.querySelectorAll('.tolerance-btn').forEach(btn => {
