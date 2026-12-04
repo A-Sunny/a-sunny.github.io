@@ -16,15 +16,19 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1d1a2b;--card:#2a2640;--ink:#f6ecff;--soft:#a99cc4;--pink:#ff8fab;--peach:#e6a47c;--sun:#ffd166;--mint:#6cc7a0;--line:#3a3558}}
 body[data-th=lav]{--pink:#b388ff;--peach:#d9c4ff}body[data-th=mint]{--pink:#3fbf8f;--peach:#b8ead2}body[data-th=sky]{--pink:#4aa3f0;--peach:#bcdcfa}
 @media(prefers-color-scheme:light){body[data-th=lav]{--bg:#f3eeff;--line:#e2d6fb}body[data-th=mint]{--bg:#eafaf2;--line:#cdeedd}body[data-th=sky]{--bg:#eaf5ff;--line:#cfe4f7}}
+@media(max-width:480px){h1{font-size:20px}h2{font-size:18px}header{padding:10px 12px}#logo{width:32px;height:32px}main{padding:0 10px}.card{padding:14px;border-radius:18px}#mc{width:92px;height:92px;padding:6px}#rt{font-size:30px}.ringwrap{width:min(54vw,200px)}.hero{gap:10px}button{padding:9px 14px}.garden span{width:22px;height:22px;line-height:22px;font-size:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 calc(78px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px;max-width:1000px;margin:auto}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;justify-content:space-between;padding:14px 18px;max-width:1000px;margin:auto}
+header .row{flex:none;flex-wrap:nowrap;margin-left:auto}header .row>*{flex:none}
+.pill{white-space:nowrap}
 h1,h2,.px{font-family:'Pixelify Sans',Nunito,sans-serif;margin:0;font-weight:700}
 h1{font-size:26px}h2{font-size:20px;margin-bottom:8px}
 main{max-width:1000px;margin:auto;padding:0 14px}
-.tab{display:none;gap:14px;grid-template-columns:1fr}.tab.on{display:grid}
-.card{background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 6px 0 var(--line)}
+.tab{display:none;gap:14px;grid-template-columns:minmax(0,1fr)}.tab.on{display:grid}
+.card{min-width:0;background:var(--card);border-radius:var(--r);padding:16px;box-shadow:0 6px 0 var(--line)}
 .hero{display:flex;align-items:center;gap:14px}
 #mc{width:120px;height:120px;image-rendering:pixelated;background:var(--bg);border-radius:50%;padding:10px}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -36,7 +40,7 @@ button:disabled{opacity:.45;pointer-events:none}
 input,select,textarea{width:100%;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:9px 12px}
 textarea{resize:none;height:64px}
 label{display:block;margin:10px 0 4px;color:var(--soft);font-size:14px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:0}
 .ringwrap{position:relative;width:min(70vw,230px);margin:4px auto}
 svg{display:block;width:100%;transform:rotate(-90deg)}
 .rb,.rf{fill:none;stroke-width:10}.rb{stroke:var(--line)}.rf{stroke:var(--pink);stroke-linecap:round;stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset .4s}
@@ -57,10 +61,11 @@ small,.muted{color:var(--soft)}
 .stats div{background:var(--bg);border-radius:16px;padding:10px;text-align:center}.stats b{display:block;font:700 24px 'Pixelify Sans',sans-serif}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:2px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;font-size:14px}nav button.on{color:var(--pink)}
+.td{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px dashed var(--line);padding:5px 0}.td label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:16px;flex:1}.td input{width:auto}.td .dn{text-decoration:line-through;color:var(--soft)}.td button{flex:none;padding:2px 10px;box-shadow:none}
 .fly{position:fixed;top:100vh;font-size:26px;color:var(--pink);animation:fl 3s ease-in forwards;pointer-events:none}
 @keyframes fl{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
 #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
-@media(min-width:900px){body{padding-bottom:20px;padding-left:96px}nav{top:0;right:auto;bottom:0;width:84px;flex-direction:column;justify-content:flex-start;gap:8px;border-top:0;border-right:2px solid var(--line);padding-top:24px}.tab.on{grid-template-columns:1fr 1fr}.tab .wide{grid-column:1/-1}}
+@media(min-width:900px){body{padding-bottom:20px;padding-left:96px}nav{top:0;right:auto;bottom:0;width:84px;flex-direction:column;justify-content:flex-start;gap:8px;border-top:0;border-right:2px solid var(--line);padding-top:24px}.tab.on{grid-template-columns:repeat(2,minmax(0,1fr))}.tab .wide{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -71,15 +76,18 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
 <main>
 <section id="today" class="tab on">
   <div class="card hero wide"><canvas id="mc" width="40" height="40"></canvas>
-    <div><h2 id="hi">Hello!</h2><p id="sub" class="muted" style="margin:0">Hold BACK for 5 s on the device, then tap Connect.</p><div id="wx" class="pill" style="display:none;margin-top:8px;width:fit-content"></div></div></div>
+    <div><h2 id="hi">Hello!</h2><p id="sub" class="muted" style="margin:0">On the device press UP to show the set-up code (or hold BACK for 5 s), then tap Connect.</p><div id="wx" class="pill" style="display:none;margin-top:8px;width:fit-content"></div></div></div>
   <div class="card wide" id="todo" style="display:none"></div>
   <div class="card"><div class="ringwrap"><svg viewBox="0 0 120 120"><circle class="rb" cx="60" cy="60" r="52"/><circle id="rp" class="rf" cx="60" cy="60" r="52"/></svg><div id="rt">25:00</div></div>
     <div class="chips" id="chips"></div>
     <div class="row"><button class="ghost" id="mMinus">&minus; 5</button><button class="ghost" id="mPlus">+ 5</button></div>
     <div class="row" style="margin-top:12px"><button id="bStart">Start</button><button class="alt" id="bPause">Pause</button><button class="ghost" id="bCancel">Cancel</button></div></div>
   <div><div class="card"><h2>Today &hearts;</h2><div class="bar"><i id="gb"></i></div><small id="gt"></small></div>
-    <div class="card" style="margin-top:14px"><h2>Reminder after each session</h2><small>Shown on the screen when a session ends. Check it off with OK on the device.</small>
-      <textarea id="rem" maxlength="42" placeholder="e.g. drink some water"></textarea><button id="remSave" style="margin-top:8px">Save reminder</button></div></div>
+    <div class="card" style="margin-top:14px"><h2>To-do <small id="tdc"></small></h2><small>Tick items here or on the device (UP/DOWN to find the list, OK to tick). Up to 10.</small>
+      <div id="tdl" style="margin:8px 0"></div>
+      <div class="row"><input id="tdi" maxlength="39" placeholder="Add a to-do\u2026"><button id="tdadd" style="flex:none">Add</button></div>
+      <div class="row" style="margin-top:8px"><button class="ghost" id="tdclr">Clear done</button><button class="ghost" id="tdun">Untick all</button></div>
+      <label><input id="f-tdr" type="checkbox" style="width:auto"> Show my to-dos on the device after each focus session</label></div></div>
 </section>
 
 <section id="garden" class="tab">
@@ -97,7 +105,9 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
     <label>Screen turns off after (seconds) <small>&mdash; never while a session is running</small></label><input id="f-tmo" type="number" min="10" max="600">
     <label>Quick times (minutes)</label><div class="row"><input id="f-p0" type="number" min="1" max="180"><input id="f-p1" type="number" min="1" max="180"><input id="f-p2" type="number" min="1" max="180"><input id="f-p3" type="number" min="1" max="180"></div>
     <h2 style="margin-top:18px">Sound</h2>
-    <label><input id="f-snd" type="checkbox" style="width:auto"> Play a melody when a session ends</label>
+    <label><input id="f-snd" type="checkbox" style="width:auto" checked> Play a melody when a session ends</label>
+    <label><input id="f-clk" type="checkbox" style="width:auto" checked> Click sound on every button press</label>
+    <label><input id="f-hrs" type="checkbox" style="width:auto" checked> Soft chime every hour (never during a focus session)</label>
     <label>Melody</label><div class="row"><select id="f-mel"></select><button class="alt" id="mPrev" style="flex:none">&#9654; Listen</button><button class="ghost" id="mDev" style="flex:none">on device</button></div>
     <div class="row"><div><label>Quiet from</label><select id="f-qs"></select></div><div><label>until</label><select id="f-qe"></select></div></div>
     <button id="saveDev" style="margin-top:16px;width:100%">Save settings</button></div>
@@ -119,11 +129,12 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
     <div class="row"><button id="exJ">Export JSON</button><button id="exC" class="alt">Export CSV</button></div>
     <label>Restore from a JSON backup (merges)</label><input id="imp" type="file" accept="application/json">
     <button class="ghost" id="clr" style="margin-top:14px">Clear this browser's copy</button></div>
+  <div class="card"><h2>Start from the beginning</h2><p class="muted">Erases everything on the device (name, Wi-Fi, history, to-dos, settings) and in this browser. The device restarts and shows the set-up code again.</p><button id="wipe" style="background:#e5484d;box-shadow:0 4px 0 #a82b30">Erase everything</button></div>
   <div class="card"><h2>Look</h2><div class="chips" id="themes"></div></div>
   <div class="card"><h2>About</h2><p class="muted">Focus Assistant is open source (MIT). Needs Chrome or Edge with Web Bluetooth (Android, Windows, macOS, Linux, ChromeOS). On iPhone/iPad use a Web&nbsp;Bluetooth browser such as Bluefy.</p></div>
 </section>
 </main>
-<nav><button data-t="today" class="on">&#127973;<br>Today</button><button data-t="garden">&#127804;<br>Garden</button><button data-t="device">&#9881;&#65039;<br>Device</button><button data-t="data">&#128190;<br>Data</button></nav>
+<nav><button data-t="today" class="on">&#128037;<br>Today</button><button data-t="garden">&#127804;<br>Garden</button><button data-t="device">&#9881;&#65039;<br>Device</button><button data-t="data">&#128190;<br>Data</button></nav>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -131,7 +142,7 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
 const SVC='7f3a0001-5c1e-4b8a-9d2f-6a1c0f3e9b10',RX='7f3a0002-5c1e-4b8a-9d2f-6a1c0f3e9b10',TX='7f3a0003-5c1e-4b8a-9d2f-6a1c0f3e9b10';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={ses:0,rem:0,tot:0,t0:0,today:0,min:20,range:'week',w:null,cheer:0,connecting:false,cfg:LS.get('fa.cfg',{}),pend:LS.get('fa.pend',{})};
+const S={ses:0,rem:0,tot:0,t0:0,today:0,min:20,range:'week',w:null,cheer:0,connecting:false,cfg:LS.get('fa.cfg',{}),pend:LS.get('fa.pend',{}),todos:LS.get('fa.todos',[])};
 const hist=new Map(LS.get('fa.hist',[]).map(r=>[r[0],r]));   // id -> [id,end,minutes,flags]
 let rx=null,gatt=null,conn=false,live=false,buf='',q=Promise.resolve();
 const enc=new TextEncoder(),dec=new TextDecoder();
@@ -178,6 +189,8 @@ function line(l){
   else if(c==='H'){const r=a.split(',').map(Number),isNew=!hist.has(r[0]);hist.set(r[0],r);if(live){saveH();if(isNew)celebrate();render()}}
   else if(c==='HEND'){live=true;saveH();flushPend();render()}
   else if(c==='W'){const p=a.split(' ');S.w={t:+p[0]/10,aq:+p[1],s:p[2]}}
+  else if(c==='TS'){S.todos=[];LS.set('fa.todos',S.todos);renderTodos()}
+  else if(c==='TD'){const p=a.split(' ');S.todos[+p[0]]=[decodeURIComponent(p[2]||''),+p[1]];LS.set('fa.todos',S.todos);renderTodos()}
   else if(c==='OK')toast('Saved \u2661');
   else if(c==='ERR')toast('The device did not accept that');
   ui();
@@ -217,11 +230,12 @@ const CHEER=['Focusing\u2026 you\u2019ve got this!','Keep going \u2014 one step 
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function remNow(){return S.ses===1?Math.max(0,S.rem-(Date.now()-S.t0)/1000):S.rem}
 function ui(){
+  if(ui.c!==conn){ui.c=conn;renderTodos()}
   $('#pill').textContent=conn?'Connected':S.connecting?'Connecting\u2026':'Not connected';
   $('#pill').className='pill'+(conn?' ok':'');
   $('#bConn').style.display=conn?'none':'';
   const hr=new Date().getHours();$('#hi').textContent=(hr<5?'Hello':hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+(S.cfg.name?', '+S.cfg.name:'')+'!';
-  $('#sub').textContent=!conn?'Hold BACK for 5 s on the device, then tap Connect.':S.ses===1?CHEER[Math.floor(Date.now()/8000)%CHEER.length]:S.ses===2?'Paused':'Ready when you are.';
+  $('#sub').textContent=!conn?'On the device press UP to show the set-up code (or hold BACK for 5 s), then tap Connect.':S.ses===1?CHEER[Math.floor(Date.now()/8000)%CHEER.length]:S.ses===2?'Paused':'Ready when you are.';
   const run=S.ses>0;
   $('#rt').textContent=fmt(run?remNow():S.min*60);
   $('#rp').style.strokeDashoffset=326.7*(run&&S.tot?remNow()/S.tot:1);
@@ -261,9 +275,8 @@ function render(){
   const vals=Object.values(bd),tot=vals.reduce((a,b)=>a+b,0),days=vals.filter(v=>v>0).length;
   let streak=0,d=new Date(t0);if(!bd[dkey(d)])d.setDate(d.getDate()-1);
   while(bd[dkey(d)]){streak++;d.setDate(d.getDate()-1)}
-  const rdone=[...hist.values()].filter(r=>r[3]&1).length;
-  $('#stats').innerHTML=[['\uD83D\uDD25 '+streak,'day streak'],[Math.max(0,...vals)+'m','best day'],[days?Math.round(tot/days)+'m':'0m','average / day'],[(tot/60).toFixed(1)+'h','total focus'],[hist.size,'sessions'],[rdone,'reminders done']].map(a=>'<div><b>'+a[0]+'</b><small>'+a[1]+'</small></div>').join('');
-  $('#recent').innerHTML=[...hist.values()].sort((a,b)=>b[0]-a[0]).slice(0,8).map(r=>'<div style="display:flex;justify-content:space-between;border-bottom:2px dashed var(--line);padding:6px 0"><span>'+(r[1]?new Date(r[1]*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'\u2014')+'</span><b>'+r[2]+' min '+(r[3]&1?'\u2705':'')+'</b></div>').join('')||'<small>No sessions yet \u2014 your first one will show up here.</small>';
+  $('#stats').innerHTML=[['\uD83D\uDD25 '+streak,'day streak'],[Math.max(0,...vals)+'m','best day'],[days?Math.round(tot/days)+'m':'0m','average / day'],[(tot/60).toFixed(1)+'h','total focus'],[hist.size,'sessions'],[S.todos.filter(t=>t[1]).length+'/'+S.todos.length,'to-dos done']].map(a=>'<div><b>'+a[0]+'</b><small>'+a[1]+'</small></div>').join('');
+  $('#recent').innerHTML=[...hist.values()].sort((a,b)=>b[0]-a[0]).slice(0,8).map(r=>'<div style="display:flex;justify-content:space-between;border-bottom:2px dashed var(--line);padding:6px 0"><span>'+(r[1]?new Date(r[1]*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'\u2014')+'</span><b>'+r[2]+' min</b></div>').join('')||'<small>No sessions yet \u2014 your first one will show up here.</small>';
   fill();ui();
 }
 
@@ -271,15 +284,14 @@ function render(){
 const hours=['Off',...Array.from({length:24},(_,i)=>i+':00')];
 function fill(){
   const c=S.cfg,set=(id,v)=>{const e=$('#f-'+id);if(e&&document.activeElement!==e&&v!=null)e.type==='checkbox'?e.checked=v==='1':e.value=v};
-  ['name','goal','f12','tmo','snd','mel','ssid','nint','unit','aqi'].forEach(k=>set(k,c[k]));
+  ['name','goal','f12','tmo','snd','clk','hrs','tdr','mel','ssid','nint','unit','aqi'].forEach(k=>set(k,c[k]));
   set('qs',c.qs);set('qe',c.qe);pre().forEach((m,i)=>set('p'+i,m));renderChips();
   if(c.lat!=null&&+c.lat<900)set('lat',c.lat);if(c.lon!=null&&+c.lon<900)set('lon',c.lon);
-  if(document.activeElement!==$('#rem')&&c.rem!=null)$('#rem').value=c.rem;
   $('#f-pass').placeholder=c.wifi==='1'?'saved \u2014 type to change':'not shown after saving';
 }
 function saveDev(){
   const v=id=>$('#f-'+id).value;
-  const kv={name:v('name'),goal:v('goal'),f12:v('f12'),tmo:v('tmo'),snd:$('#f-snd').checked?1:0,mel:v('mel'),qs:v('qs'),qe:v('qe'),unit:v('unit'),aqi:v('aqi'),nint:v('nint')};
+  const kv={name:v('name'),goal:v('goal'),f12:v('f12'),tmo:v('tmo'),snd:$('#f-snd').checked?1:0,clk:$('#f-clk').checked?1:0,hrs:$('#f-hrs').checked?1:0,mel:v('mel'),qs:v('qs'),qe:v('qe'),unit:v('unit'),aqi:v('aqi'),nint:v('nint')};
   const p=[0,1,2,3].map(i=>+v('p'+i)).filter(x=>x>=1&&x<=180);if(p.length===4)kv.pre=p.sort((a,b)=>a-b).join(',');
   if(v('lat')&&v('lon')){kv.lat=v('lat');kv.lon=v('lon')}
   for(const k in kv)if(kv[k]!=='')setKey(k,kv[k]);
@@ -303,7 +315,6 @@ $('#bDisc').onclick=()=>gatt&&gatt.disconnect();
 $('#bStart').onclick=()=>send('START '+S.min);
 $('#bPause').onclick=()=>send(S.ses===2?'RESUME':'PAUSE');
 $('#bCancel').onclick=()=>{if(confirm('Cancel this session?'))send('CANCEL')};
-$('#remSave').onclick=()=>{if(setKey('rem',$('#rem').value.trim()))toast(conn?'Reminder saved':'Saved \u2014 it will reach the device next time')};
 $('#saveDev').onclick=saveDev;
 $('#saveWifi').onclick=()=>{if(!conn){toast('Connect to the device first.');return}const s=$('#f-ssid').value,p=$('#f-pass').value;if(!s){toast('Type the Wi-Fi name first');return}setKey('ssid',s);if(p||S.cfg.wifi!=='1')setKey('pass',p);$('#f-pass').value='';send('NET');toast('Sent \u2014 the device will try it now')};
 $('#mPrev').onclick=()=>playMel(+$('#f-mel').value);
@@ -314,14 +325,33 @@ $$('[data-r]').forEach(b=>b.onclick=()=>{S.range=b.dataset.r;render()});
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));scrollTo(0,0)});
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('#exJ').onclick=()=>dl('focus-assistant-history.json',JSON.stringify([...hist.values()]),'application/json');
-$('#exC').onclick=()=>dl('focus-assistant-history.csv','id,date,minutes,reminder_done\n'+[...hist.values()].map(r=>[r[0],r[1]?new Date(r[1]*1000).toISOString():'',r[2],r[3]&1].join(',')).join('\n'),'text/csv');
+$('#exC').onclick=()=>dl('focus-assistant-history.csv','id,date,minutes\n'+[...hist.values()].map(r=>[r[0],r[1]?new Date(r[1]*1000).toISOString():'',r[2]].join(',')).join('\n'),'text/csv');
 $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=JSON.parse(await f.text());let n=0;a.forEach(r=>{if(Array.isArray(r)&&r.length>=4&&!hist.has(+r[0])){hist.set(+r[0],r.slice(0,4).map(Number));n++}});saveH();render();toast('Imported '+n+' sessions')}catch(x){toast('That is not a Focus Assistant backup')}e.target.value=''};
 $('#clr').onclick=()=>{if(confirm('Clear the copy stored in this browser? The device keeps its own history.')){hist.clear();saveH();render()}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderTodos(){
+  const t=S.todos,d=t.filter(x=>x[1]).length,dis=conn?'':' disabled';
+  $('#tdc').textContent=t.length?d+'/'+t.length:'';
+  $('#tdl').innerHTML=t.map((x,i)=>'<div class="td"><label><input type="checkbox" data-i="'+i+'"'+(x[1]?' checked':'')+dis+'><span'+(x[1]?' class="dn"':'')+'>'+esc(x[0])+'</span></label><button class="ghost" data-x="'+i+'"'+dis+' aria-label="Delete">\u2715</button></div>').join('')||'<small>No to-dos yet \u2014 connect and add one below.</small>';
+  ['tdadd','tdclr','tdun'].forEach(i=>$('#'+i).disabled=!conn);
+}
+$('#tdl').onclick=e=>{const c=e.target.closest('[data-i]'),x=e.target.closest('[data-x]');if(c)send('TSET '+c.dataset.i+' '+(c.checked?1:0));else if(x)send('TDEL '+x.dataset.x)};
+$('#tdadd').onclick=()=>{const v=$('#tdi').value.trim();if(v){send('TADD '+encodeURIComponent(v));$('#tdi').value=''}};
+$('#tdi').onkeydown=e=>{if(e.key==='Enter')$('#tdadd').click()};
+$('#tdclr').onclick=()=>send('TCLR');$('#tdun').onclick=()=>send('TUN');
+$('#f-tdr').onchange=e=>setKey('tdr',e.target.checked?1:0);
+$('#wipe').onclick=()=>{
+  if(!conn){toast('Connect to the device first, so it is erased too.');return}
+  if(prompt('This erases EVERYTHING on the device and in this browser (name, Wi-Fi, history, to-dos, settings).\nType RESET to continue:')!=='RESET')return;
+  send('WIPE');hist.clear();S.cfg={};S.pend={};S.todos=[];S.ses=0;
+  ['fa.hist','fa.cfg','fa.pend','fa.todos','fa.theme'].forEach(k=>LS.set(k,null));
+  applyTh();renderTodos();render();toast('Erased. The device is restarting \u2014 reconnect when it shows the set-up code.');
+};
 const TH=[['','Peach'],['lav','Lavender'],['mint','Mint'],['sky','Sky']];
 function applyTh(){const t=LS.get('fa.theme','');document.body.dataset.th=t;$('#themes').innerHTML=TH.map(a=>'<button data-t="'+a[0]+'" class="'+(a[0]===t?'on':'')+'">'+a[1]+'</button>').join('')}
 $('#themes').onclick=e=>{if(e.target.dataset.t!=null){LS.set('fa.theme',e.target.dataset.t);applyTh()}};
 const ICON='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAD60lEQVR42u3dQY7TQBAF0HbLK8QNuQicAC7CHeYqcw8027BCCl7E44k93VX13g4hocTUd1XFjrPcXl/apG6NTJYZX9Sq2Bn4f7xUDoCi5zY6DKuip3IYVoXPxGFYogdA4TN1EFaFT+UgdMVP0D1hygAofkKFYFX4VB6JuuKncjfoip/KIeiKn8oh6IqfyiHoip/KIeiKn8oh6IqfyiHoip/KIeiOE5X1s5IEEbtAV/xUDkFX/FQOgR0AO4CzP1W7gA6ADuDsT9UuoAOgAzj7U7UL6ADoACAAxh8KjkE6ADoAVA+A8YeSY5AOgA4AAgACAPUCYAGm7CKsA1Da6hA86c+vx3//9fvc/74RCAQABACqWW6vLz4FmmknMPPrACAAIABwLdcBZtsR0AFAAEAA4FquA2Sb4V0n0AFAAEAAwA6Qa8a3I+gAIAAgAGAHMOPbEXQAEAAQALADmPntBDoACAAIAAgACAAIAAgAZLwO4HP/ayW7LqADYAQCAQABAAEAAQABgOT8PsDGtx9vD//+988vXr8OAAIAAgB2gES2M/J2pt7+efRMvfd69nYCHQAEAAQA7ADVzDbTe786AAgACADYAXac/B3g6J+bX/76t8c7+HeEdQCMQCAAYAeoN/NXu3fm9M/9g+8EOgBGIBAAKCjes0E9+3NudgAQABAAsAMU3wmeva4w/f367gUCAQABADvA5DvC6O/Ejn525+77T/YbYDoACAAIAATcAY5+zr83w062Ewx3dOY/+/9DBwABAAEAO8DZ9/ZsZ1DfJxh7vCbbCXQAjEAgACAAIAAgACAAkNz4Z4P6XL6WyZ4lqgNgBAIBADtAAsW+0/rpxzPZzqYDYAQCAQABAAEAAQABgOTiXwc4+Bwg2rHjtT2+ya4L6AAYgUAAQABAAEAAQAAgufHXAfY+V3Z//9yOXofxbFAQABAAGC3/7wTvzaSU3rl0AIxAIABgByD9juC6ig4A9wFYHAaqTkA6AOV3gNZaswdk2RHM+DoAWILhQAAswpQbf+53AHvAWTuBGTxUAIxAGIGMQVQ8++sA6AAOAQJgDKLg+KMDoAPsJQSynv1b+/86wL261wSuvtdn9O8Z1L5Osbx3CdYFSF/8dgDsAEcTA1nO/o92APsA6Yv/vSOQTkDK4rcDYAc4K0kQ7ex/tAMIAamK/yMjkBCQpvg/ugMIASmK/5klWAgIX/zPBEAICF/8zwZACAhd/GcEQAgIW/ytnfczqf9eiNsmCFH4Z3YA3YCQxX9FAISAMMV/5ghkJCJU4V8dAEEgxDSxfvIbEQSmGqPXgW9MGBi+O66TvGFhUPStWgD2DoRQKPbL/QXVE/PCxDaQhgAAAABJRU5ErkJggg==';$('#logo').src=ICON;$('#fav').href=ICON;$('#touch').href=ICON;
-applyTh();renderChips();
+applyTh();renderChips();renderTodos();
 setInterval(()=>{tickN++;drawChick()},350);
 setInterval(ui,500);
 render();drawChick();
