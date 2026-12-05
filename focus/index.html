@@ -62,6 +62,7 @@ small,.muted{color:var(--soft)}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:2px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;font-size:14px}nav button.on{color:var(--pink)}
 .td{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:2px dashed var(--line);padding:5px 0}.td label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-size:16px;flex:1}.td input{width:auto}.td .dn{text-decoration:line-through;color:var(--soft)}.td button{flex:none;padding:2px 10px;box-shadow:none}
+.pw{position:relative}.pw input{padding-right:52px}.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;box-shadow:none;color:var(--ink);padding:6px 10px;font-size:18px}.eye:active{transform:translateY(-50%);box-shadow:none}
 .fly{position:fixed;top:100vh;font-size:26px;color:var(--pink);animation:fl 3s ease-in forwards;pointer-events:none}
 @keyframes fl{to{transform:translateY(-110vh) rotate(40deg);opacity:0}}
 #toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
@@ -100,6 +101,7 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
 <section id="device" class="tab">
   <div class="card"><h2>About me</h2>
     <label>My name (shown in the greeting)</label><input id="f-name" maxlength="15" autocomplete="off">
+    <label>Bluetooth name <small>&mdash; used the next time Bluetooth starts</small></label><input id="f-bn" maxlength="20" autocomplete="off" placeholder="Focus Assistant">
     <label>Daily goal (minutes)</label><input id="f-goal" type="number" min="10" max="600">
     <label>Clock</label><select id="f-f12"><option value="0">24-hour</option><option value="1">12-hour</option></select>
     <label>Screen turns off after (seconds) <small>&mdash; never while a session is running</small></label><input id="f-tmo" type="number" min="10" max="600">
@@ -112,8 +114,8 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
     <div class="row"><div><label>Quiet from</label><select id="f-qs"></select></div><div><label>until</label><select id="f-qe"></select></div></div>
     <button id="saveDev" style="margin-top:16px;width:100%">Save settings</button></div>
   <div class="card"><h2>Weather &amp; Wi-Fi</h2><small>Wi-Fi turns on for a few seconds now and then to fetch time, temperature and air quality, then switches off. Your details are sent to the device over Bluetooth and stay there.</small>
-    <label>Wi-Fi name</label><input id="f-ssid" maxlength="32" autocomplete="off">
-    <label>Wi-Fi password</label><input id="f-pass" type="password" maxlength="64" autocomplete="off" placeholder="not shown after saving">
+    <label>Wi-Fi name</label><input id="f-ssid" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <label>Wi-Fi password</label><div class="pw"><input id="f-pass" type="password" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="not shown after saving"><button type="button" class="eye" id="eye" aria-label="Show password">\uD83D\uDC41</button></div>
     <div class="row" style="margin-top:12px"><button id="saveWifi">Save Wi-Fi</button></div>
     <label>Location</label><div class="row"><input id="f-lat" placeholder="latitude"><input id="f-lon" placeholder="longitude"></div>
     <button class="alt" id="geo" style="margin-top:8px;width:100%">Use my location</button>
@@ -249,7 +251,7 @@ function ui(){
   $('#bDisc').style.display=conn?'':'none';
   $('#gb').style.width=Math.min(100,td/goal*100)+'%';
   $('#gt').textContent=td+' of '+goal+' minutes'+(td>=goal?' \u2014 goal reached! \u2665':'')+(ym?' \u00B7 yesterday '+ym+'m':'');
-  const w=S.w,wt=w&&w.s==='ok'?(w.t>-90?w.t+'\u00B0 ':'')+(w.aq>=0?'\u00B7 AQI '+w.aq:''):'';$('#wx').style.display=wt?'':'none';$('#wx').textContent=wt;$('#wst').textContent=!w?'':w.s==='ok'?wt:({nowifi:'Could not join Wi-Fi.',noloc:'Set your location to get the weather.',nodata:'No weather data yet.',wifi:'Connecting to Wi-Fi\u2026'}[w.s]||'');
+  const w=S.w,wt=w&&w.s==='ok'?(w.t>-90?w.t+'\u00B0 ':'')+(w.aq>=0?'\u00B7 AQI '+w.aq:''):'';$('#wx').style.display=wt?'':'none';$('#wx').textContent=wt;$('#wst').textContent=!w?'':w.s==='ok'?wt:({nowifi:'Could not join Wi-Fi.',badpass:'Wi-Fi rejected the password \u2014 check capitals and try again.',nossid:'Wi-Fi name not found. The device only works with 2.4 GHz networks.',noloc:'Set your location to get the weather.',nodata:'No weather data yet.',wifi:'Connecting to Wi-Fi\u2026'}[w.s]||'');
 }
 function todayMin(){return byDay()[dkey(new Date())]||0}
 
@@ -284,14 +286,14 @@ function render(){
 const hours=['Off',...Array.from({length:24},(_,i)=>i+':00')];
 function fill(){
   const c=S.cfg,set=(id,v)=>{const e=$('#f-'+id);if(e&&document.activeElement!==e&&v!=null)e.type==='checkbox'?e.checked=v==='1':e.value=v};
-  ['name','goal','f12','tmo','snd','clk','hrs','tdr','mel','ssid','nint','unit','aqi'].forEach(k=>set(k,c[k]));
+  ['name','bn','goal','f12','tmo','snd','clk','hrs','tdr','mel','ssid','nint','unit','aqi'].forEach(k=>set(k,c[k]));
   set('qs',c.qs);set('qe',c.qe);pre().forEach((m,i)=>set('p'+i,m));renderChips();
   if(c.lat!=null&&+c.lat<900)set('lat',c.lat);if(c.lon!=null&&+c.lon<900)set('lon',c.lon);
   $('#f-pass').placeholder=c.wifi==='1'?'saved \u2014 type to change':'not shown after saving';
 }
 function saveDev(){
   const v=id=>$('#f-'+id).value;
-  const kv={name:v('name'),goal:v('goal'),f12:v('f12'),tmo:v('tmo'),snd:$('#f-snd').checked?1:0,clk:$('#f-clk').checked?1:0,hrs:$('#f-hrs').checked?1:0,mel:v('mel'),qs:v('qs'),qe:v('qe'),unit:v('unit'),aqi:v('aqi'),nint:v('nint')};
+  const kv={name:v('name'),bn:v('bn'),goal:v('goal'),f12:v('f12'),tmo:v('tmo'),snd:$('#f-snd').checked?1:0,clk:$('#f-clk').checked?1:0,hrs:$('#f-hrs').checked?1:0,mel:v('mel'),qs:v('qs'),qe:v('qe'),unit:v('unit'),aqi:v('aqi'),nint:v('nint')};
   const p=[0,1,2,3].map(i=>+v('p'+i)).filter(x=>x>=1&&x<=180);if(p.length===4)kv.pre=p.sort((a,b)=>a-b).join(',');
   if(v('lat')&&v('lon')){kv.lat=v('lat');kv.lon=v('lon')}
   for(const k in kv)if(kv[k]!=='')setKey(k,kv[k]);
@@ -311,12 +313,13 @@ $('#chips').onclick=e=>{const m=+e.target.dataset.m;if(m){S.min=m;ui()}};
 $('#mMinus').onclick=()=>{S.min=Math.max(1,S.min-5);ui()};
 $('#mPlus').onclick=()=>{S.min=Math.min(180,S.min+5);ui()};
 $('#bConn').onclick=connect;
+$('#eye').onclick=()=>{const i=$('#f-pass'),show=i.type==='password';i.type=show?'text':'password';$('#eye').textContent=show?'\uD83D\uDE48':'\uD83D\uDC41';$('#eye').setAttribute('aria-label',show?'Hide password':'Show password')};
 $('#bDisc').onclick=()=>gatt&&gatt.disconnect();
 $('#bStart').onclick=()=>send('START '+S.min);
 $('#bPause').onclick=()=>send(S.ses===2?'RESUME':'PAUSE');
 $('#bCancel').onclick=()=>{if(confirm('Cancel this session?'))send('CANCEL')};
 $('#saveDev').onclick=saveDev;
-$('#saveWifi').onclick=()=>{if(!conn){toast('Connect to the device first.');return}const s=$('#f-ssid').value,p=$('#f-pass').value;if(!s){toast('Type the Wi-Fi name first');return}setKey('ssid',s);if(p||S.cfg.wifi!=='1')setKey('pass',p);$('#f-pass').value='';send('NET');toast('Sent \u2014 the device will try it now')};
+$('#saveWifi').onclick=()=>{if(!conn){toast('Connect to the device first.');return}const s=$('#f-ssid').value,p=$('#f-pass').value;if(!s){toast('Type the Wi-Fi name first');return}setKey('ssid',s);if(p||S.cfg.wifi!=='1')setKey('pass',p);$('#f-pass').value='';$('#f-pass').type='password';$('#eye').textContent='\uD83D\uDC41';send('NET');toast('Sent \u2014 the device will try it now')};
 $('#mPrev').onclick=()=>playMel(+$('#f-mel').value);
 $('#mDev').onclick=()=>conn?send('PLAY '+$('#f-mel').value):toast('Connect first to hear it on the device');
 $('#syncT').onclick=()=>conn?(send('T '+Math.floor(Date.now()/1000)+' '+(-new Date().getTimezoneOffset())),toast('Clock synced')):toast('Connect first');
