@@ -86,7 +86,7 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
   <div><div class="card"><h2>Today &hearts;</h2><div class="bar"><i id="gb"></i></div><small id="gt"></small></div>
     <div class="card" style="margin-top:14px"><h2>To-do <small id="tdc"></small></h2><small>Tick items here or on the device (UP/DOWN to find the list, OK to tick). Up to 10.</small>
       <div id="tdl" style="margin:8px 0"></div>
-      <div class="row"><input id="tdi" maxlength="39" placeholder="Add a to-do\u2026"><button id="tdadd" style="flex:none">Add</button></div>
+      <div class="row"><input id="tdi" maxlength="39" placeholder="Add a to-do&hellip;"><button id="tdadd" style="flex:none">Add</button></div>
       <div class="row" style="margin-top:8px"><button class="ghost" id="tdclr">Clear done</button><button class="ghost" id="tdun">Untick all</button></div>
       <label><input id="f-tdr" type="checkbox" style="width:auto"> Show my to-dos on the device after each focus session</label></div></div>
 </section>
@@ -95,7 +95,7 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
   <div class="card wide"><h2>Garden</h2><small>One flower per day &mdash; the more you focus, the bigger it grows.</small><div class="garden" id="garden-grid" style="margin-top:10px"></div></div>
   <div class="card"><div class="row"><button class="chips" data-r="week">Week</button><button class="ghost" data-r="month">Month</button><button class="ghost" data-r="year">Year</button></div><div class="bars" id="bars"></div></div>
   <div class="card"><div class="stats" id="stats"></div></div>
-  <div class="card wide"><h2>Recent sessions</h2><div id="recent"></div></div>
+  <div class="card wide"><h2>Recent days</h2><div id="recent"></div></div>
 </section>
 
 <section id="device" class="tab">
@@ -115,21 +115,21 @@ nav button{background:none;color:var(--soft);box-shadow:none;padding:6px 14px;fo
     <button id="saveDev" style="margin-top:16px;width:100%">Save settings</button></div>
   <div class="card"><h2>Weather &amp; Wi-Fi</h2><small>Wi-Fi turns on for a few seconds now and then to fetch time, temperature and air quality, then switches off. Your details are sent to the device over Bluetooth and stay there.</small>
     <label>Wi-Fi name</label><input id="f-ssid" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
-    <label>Wi-Fi password</label><div class="pw"><input id="f-pass" type="password" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="not shown after saving"><button type="button" class="eye" id="eye" aria-label="Show password">\uD83D\uDC41</button></div>
+    <label>Wi-Fi password</label><div class="pw"><input id="f-pass" type="password" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="not shown after saving"><button type="button" class="eye" id="eye" aria-label="Show password">&#128065;</button></div>
     <div class="row" style="margin-top:12px"><button id="saveWifi">Save Wi-Fi</button></div>
-    <label>Location</label><div class="row"><input id="f-lat" placeholder="latitude"><input id="f-lon" placeholder="longitude"></div>
-    <button class="alt" id="geo" style="margin-top:8px;width:100%">Use my location</button>
+    <label>Location <small>&mdash; optional: if empty, the device finds your approximate location from its internet connection</small></label><div class="row"><input id="f-lat" placeholder="latitude"><input id="f-lon" placeholder="longitude"></div>
+    <div class="row" style="margin-top:8px"><button class="alt" id="geo">Use my location</button><button class="ghost" id="geoAuto">Automatic</button></div>
     <div class="row"><div><label>Temperature</label><select id="f-unit"><option value="0">&deg;C</option><option value="1">&deg;F</option></select></div>
     <div><label>Air quality scale</label><select id="f-aqi"><option value="0">US AQI</option><option value="1">European</option></select></div></div>
     <label>Refresh every (minutes)</label><input id="f-nint" type="number" min="15" max="720">
-    <p id="wst" class="muted"></p>
+    <p id="wst" class="muted"></p><button id="syncW" style="width:100%;margin-bottom:8px">Sync weather now</button>
     <button class="ghost" id="syncT" style="width:100%">Sync clock from this phone</button></div>
 </section>
 
 <section id="data" class="tab">
-  <div class="card"><h2>Backup</h2><p class="muted">Your history lives on the device and is copied into this browser each time you connect. Nothing is uploaded anywhere.</p>
-    <div class="row"><button id="exJ">Export JSON</button><button id="exC" class="alt">Export CSV</button></div>
-    <label>Restore from a JSON backup (merges)</label><input id="imp" type="file" accept="application/json">
+  <div class="card"><h2>Backup</h2><p class="muted">Your history (one focus total per day) lives on the device and is copied into this browser each time you connect. Nothing is uploaded anywhere.</p>
+    <button id="exC">Export CSV</button>
+    <label>Restore from a CSV file <small>&mdash; merged into the device and this page (rows like 2026-09-19,132)</small></label><input id="imp" type="file" accept=".csv,text/csv,text/plain">
     <button class="ghost" id="clr" style="margin-top:14px">Clear this browser's copy</button></div>
   <div class="card"><h2>Start from the beginning</h2><p class="muted">Erases everything on the device (name, Wi-Fi, history, to-dos, settings) and in this browser. The device restarts and shows the set-up code again.</p><button id="wipe" style="background:#e5484d;box-shadow:0 4px 0 #a82b30">Erase everything</button></div>
   <div class="card"><h2>Look</h2><div class="chips" id="themes"></div></div>
@@ -145,7 +145,8 @@ const SVC='7f3a0001-5c1e-4b8a-9d2f-6a1c0f3e9b10',RX='7f3a0002-5c1e-4b8a-9d2f-6a1
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const LS={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S={ses:0,rem:0,tot:0,t0:0,today:0,min:20,range:'week',w:null,cheer:0,connecting:false,cfg:LS.get('fa.cfg',{}),pend:LS.get('fa.pend',{}),todos:LS.get('fa.todos',[])};
-const hist=new Map(LS.get('fa.hist',[]).map(r=>[r[0],r]));   // id -> [id,end,minutes,flags]
+const hist=new Map(LS.get('fa.days',[]));   // local day number (days since 1970-01-01) -> focus minutes
+LS.set('fa.hist',null);                      // old per-session cache from earlier versions
 let rx=null,gatt=null,conn=false,live=false,buf='',q=Promise.resolve();
 const enc=new TextEncoder(),dec=new TextDecoder();
 const MELN=['Sunrise','Bubble pop','Little bell','Sigh of relief','Ta-da'];
@@ -168,7 +169,7 @@ async function connect(){
     await tx.startNotifications();
     conn=true;live=false;buf='';S.connecting=false;ui();
     await send('T '+Math.floor(Date.now()/1000)+' '+(-new Date().getTimezoneOffset()));
-    await send('SYNC '+lastId());
+    await send('SYNC '+lastDay());
   }catch(e){conn=false;S.connecting=false;ui();if(e.name!=='NotFoundError')toast('Could not connect: '+e.message)}
 }
 function send(s){            // lines are cut into 18-byte pieces, so any MTU works
@@ -188,17 +189,19 @@ function line(l){
   const sp=l.indexOf(' '),c=sp<0?l:l.slice(0,sp),a=sp<0?'':l.slice(sp+1);
   if(c==='CFG'){const i=a.indexOf('='),k=a.slice(0,i);if(!(k in S.pend)){S.cfg[k]=decodeURIComponent(a.slice(i+1));cacheCfg()}}
   else if(c==='ST'){const n=a.split(' ').map(Number);S.ses=n[0];S.rem=n[1];S.tot=n[2];S.today=n[3];S.t0=Date.now()}
-  else if(c==='H'){const r=a.split(',').map(Number),isNew=!hist.has(r[0]);hist.set(r[0],r);if(live){saveH();if(isNew)celebrate();render()}}
-  else if(c==='HEND'){live=true;saveH();flushPend();render()}
-  else if(c==='W'){const p=a.split(' ');S.w={t:+p[0]/10,aq:+p[1],s:p[2]}}
+  else if(c==='D'){const p=a.split(' ').map(Number),old=hist.get(p[0])||0;hist.set(p[0],p[1]);if(live){saveH();if(p[1]>old&&iso(p[0])===dkey(new Date())&&Date.now()>(S.noCheer||0))celebrate();render()}}
+  else if(c==='DEND'){live=true;saveH();flushPend();render()}
+  else if(c==='W'){const p=a.split(' ');S.w={t:+p[0]/10,aq:+p[1],s:p[2],h:+p[3]}}
   else if(c==='TS'){S.todos=[];LS.set('fa.todos',S.todos);renderTodos()}
   else if(c==='TD'){const p=a.split(' ');S.todos[+p[0]]=[decodeURIComponent(p[2]||''),+p[1]];LS.set('fa.todos',S.todos);renderTodos()}
   else if(c==='OK')toast('Saved \u2661');
   else if(c==='ERR')toast('The device did not accept that');
   ui();
 }
-const lastId=()=>Math.max(0,...hist.keys());
-const saveH=()=>LS.set('fa.hist',[...hist.values()]);
+const lastDay=()=>Math.max(0,...hist.keys());
+const iso=d=>new Date(d*864e5).toISOString().slice(0,10);
+const dayNum=s=>{const p=String(s).split('-').map(Number);return p.length===3&&p.every(Number.isFinite)?Math.round(Date.UTC(p[0],p[1]-1,p[2])/864e5):NaN};
+const saveH=()=>LS.set('fa.days',[...hist.entries()]);
 function cacheCfg(){const c={...S.cfg};delete c.pass;LS.set('fa.cfg',c)}
 function setKey(k,v){
   v=String(v);
@@ -246,18 +249,18 @@ function ui(){
   $('#bCancel').disabled=!conn||!run;
   $$('#chips button').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.min));
   const goal=+S.cfg.goal||120,bd=byDay(),td=Math.max(S.today,bd[dkey(new Date())]||0),yd=new Date();yd.setDate(yd.getDate()-1);const ym=bd[dkey(yd)]||0;
-  const steps=[[conn,'Connect to your device'],[!!S.cfg.name,'Tell it your name (Device tab)'],[S.cfg.wifi==='1','Add your Wi-Fi (Device tab)'],[S.cfg.lat!=null&&+S.cfg.lat<900,'Set your location for the weather (Device tab)']];
+  const steps=[[conn,'Connect to your device'],[!!S.cfg.name,'Tell it your name (Device tab)'],[S.cfg.wifi==='1','Add your Wi-Fi (Device tab)'],[(S.cfg.lat!=null&&+S.cfg.lat<900)||S.cfg.auto==='1','Location for the weather (found automatically, or set it in the Device tab)']];
   $('#todo').style.display=steps.slice(1).every(s=>s[0])?'none':'';$('#todo').innerHTML='<h2>Getting started</h2>'+steps.map(s=>'<div>'+(s[0]?'\u2705':'\u2B1C')+' '+s[1]+'</div>').join('');
   $('#bDisc').style.display=conn?'':'none';
   $('#gb').style.width=Math.min(100,td/goal*100)+'%';
   $('#gt').textContent=td+' of '+goal+' minutes'+(td>=goal?' \u2014 goal reached! \u2665':'')+(ym?' \u00B7 yesterday '+ym+'m':'');
-  const w=S.w,wt=w&&w.s==='ok'?(w.t>-90?w.t+'\u00B0 ':'')+(w.aq>=0?'\u00B7 AQI '+w.aq:''):'';$('#wx').style.display=wt?'':'none';$('#wx').textContent=wt;$('#wst').textContent=!w?'':w.s==='ok'?wt:({nowifi:'Could not join Wi-Fi.',badpass:'Wi-Fi rejected the password \u2014 check capitals and try again.',nossid:'Wi-Fi name not found. The device only works with 2.4 GHz networks.',noloc:'Set your location to get the weather.',nodata:'No weather data yet.',wifi:'Connecting to Wi-Fi\u2026'}[w.s]||'');
+  const w=S.w,wt=w&&w.s==='ok'?(w.t>-90?w.t+'\u00B0 ':'')+(w.aq>=0?'\u00B7 AQI '+w.aq:''):'';$('#wx').style.display=wt?'':'none';$('#wx').textContent=wt;$('#wst').textContent=(S.cfg.auto==='1'&&S.cfg.aloc?'Using your approximate location ('+S.cfg.aloc+'). ':'')+(!w?'':w.s==='ok'?wt:({nowifi:'Could not join Wi-Fi.',badpass:'Wi-Fi rejected the password \u2014 check capitals and try again.',nossid:'Wi-Fi name not found. The device only works with 2.4 GHz networks.',noloc:'Could not work out your location \u2014 enter it above.',nodata:'The weather service did not answer'+(w.h?' (error '+w.h+')':'')+'. Try Sync weather now.',wifi:'Connecting to Wi-Fi\u2026'}[w.s]||''));
 }
 function todayMin(){return byDay()[dkey(new Date())]||0}
 
 /* ---------- Garden tab ---------- */
 const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function byDay(){const m={};hist.forEach(r=>{if(r[1]){const k=dkey(new Date(r[1]*1000));m[k]=(m[k]||0)+r[2]}});return m}
+function byDay(){const m={};hist.forEach((v,d)=>{m[iso(d)]=v});return m}
 function render(){
   const bd=byDay(),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   // garden: 16 weeks, Sunday first
@@ -277,8 +280,8 @@ function render(){
   const vals=Object.values(bd),tot=vals.reduce((a,b)=>a+b,0),days=vals.filter(v=>v>0).length;
   let streak=0,d=new Date(t0);if(!bd[dkey(d)])d.setDate(d.getDate()-1);
   while(bd[dkey(d)]){streak++;d.setDate(d.getDate()-1)}
-  $('#stats').innerHTML=[['\uD83D\uDD25 '+streak,'day streak'],[Math.max(0,...vals)+'m','best day'],[days?Math.round(tot/days)+'m':'0m','average / day'],[(tot/60).toFixed(1)+'h','total focus'],[hist.size,'sessions'],[S.todos.filter(t=>t[1]).length+'/'+S.todos.length,'to-dos done']].map(a=>'<div><b>'+a[0]+'</b><small>'+a[1]+'</small></div>').join('');
-  $('#recent').innerHTML=[...hist.values()].sort((a,b)=>b[0]-a[0]).slice(0,8).map(r=>'<div style="display:flex;justify-content:space-between;border-bottom:2px dashed var(--line);padding:6px 0"><span>'+(r[1]?new Date(r[1]*1000).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'\u2014')+'</span><b>'+r[2]+' min</b></div>').join('')||'<small>No sessions yet \u2014 your first one will show up here.</small>';
+  $('#stats').innerHTML=[['\uD83D\uDD25 '+streak,'day streak'],[Math.max(0,...vals)+'m','best day'],[days?Math.round(tot/days)+'m':'0m','average / day'],[(tot/60).toFixed(1)+'h','total focus'],[days,'days focused'],[S.todos.filter(t=>t[1]).length+'/'+S.todos.length,'to-dos done']].map(a=>'<div><b>'+a[0]+'</b><small>'+a[1]+'</small></div>').join('');
+  $('#recent').innerHTML=[...hist.entries()].sort((a,b)=>b[0]-a[0]).slice(0,8).map(([d,m])=>'<div style="display:flex;justify-content:space-between;border-bottom:2px dashed var(--line);padding:6px 0"><span>'+new Date(d*864e5).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})+'</span><b>'+m+' min</b></div>').join('')||'<small>No focus days yet \u2014 your first session will show up here.</small>';
   fill();ui();
 }
 
@@ -323,13 +326,36 @@ $('#saveWifi').onclick=()=>{if(!conn){toast('Connect to the device first.');retu
 $('#mPrev').onclick=()=>playMel(+$('#f-mel').value);
 $('#mDev').onclick=()=>conn?send('PLAY '+$('#f-mel').value):toast('Connect first to hear it on the device');
 $('#syncT').onclick=()=>conn?(send('T '+Math.floor(Date.now()/1000)+' '+(-new Date().getTimezoneOffset())),toast('Clock synced')):toast('Connect first');
-$('#geo').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{$('#f-lat').value=p.coords.latitude.toFixed(2);$('#f-lon').value=p.coords.longitude.toFixed(2);toast('Got it \u2014 press Save settings')},()=>toast('Location was blocked \u2014 type it in instead')):toast('Location is not available here');
+function saveLoc(){
+  const a=$('#f-lat').value.trim(),o=$('#f-lon').value.trim(),la=+a,lo=+o;
+  if(!a||!o)return;
+  if(!(Math.abs(la)<=90&&Math.abs(lo)<=180)){toast('Latitude is -90 to 90, longitude -180 to 180');return}
+  setKey('lat',la);setKey('lon',lo);if(conn)send('NET');
+  toast(conn?'Location saved \u2014 fetching weather\u2026':'Saved \u2014 it will reach the device when you connect');render();
+}
+$('#f-lat').onchange=$('#f-lon').onchange=saveLoc;
+$('#geo').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{$('#f-lat').value=p.coords.latitude.toFixed(2);$('#f-lon').value=p.coords.longitude.toFixed(2);saveLoc()},()=>toast('Location was blocked \u2014 type it in instead')):toast('Location is not available here');
+$('#geoAuto').onclick=()=>{$('#f-lat').value='';$('#f-lon').value='';setKey('lat',999);setKey('lon',999);if(conn)send('NET');toast('Using the automatic location');render()};
+['unit','aqi','nint'].forEach(k=>$('#f-'+k).onchange=e=>{setKey(k,e.target.value);if(conn&&k!=='nint')send('NET')});
+$('#syncW').onclick=()=>conn?(send('NET'),toast('Fetching weather\u2026')):toast('Connect to the device first');
+$('#wx').onclick=()=>$('#syncW').click();
 $$('[data-r]').forEach(b=>b.onclick=()=>{S.range=b.dataset.r;render()});
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.tab').forEach(t=>t.classList.toggle('on',t.id===b.dataset.t));scrollTo(0,0)});
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$('#exJ').onclick=()=>dl('focus-assistant-history.json',JSON.stringify([...hist.values()]),'application/json');
-$('#exC').onclick=()=>dl('focus-assistant-history.csv','id,date,minutes\n'+[...hist.values()].map(r=>[r[0],r[1]?new Date(r[1]*1000).toISOString():'',r[2]].join(',')).join('\n'),'text/csv');
-$('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const a=JSON.parse(await f.text());let n=0;a.forEach(r=>{if(Array.isArray(r)&&r.length>=4&&!hist.has(+r[0])){hist.set(+r[0],r.slice(0,4).map(Number));n++}});saveH();render();toast('Imported '+n+' sessions')}catch(x){toast('That is not a Focus Assistant backup')}e.target.value=''};
+$('#exC').onclick=()=>dl('focus-assistant-history.csv','date,minutes\n'+[...hist.entries()].sort((a,b)=>a[0]-b[0]).map(([d,m])=>iso(d)+','+m).join('\n'),'text/csv');
+$('#imp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!conn){toast('Connect to the device first, so it receives the data too.');return}
+  const sess={},daily={};
+  (await f.text()).split(/\r?\n/).forEach(l=>{const m=l.match(/(\d{4}-\d{2}-\d{2})(T[\d:.]+Z?)?\D+(\d+)\s*$/);if(!m)return;const n=+m[3];if(m[2]){const k=dkey(new Date(m[1]+m[2]));sess[k]=(sess[k]||0)+n}else daily[m[1]]=Math.max(daily[m[1]]||0,n)});   // old per-session exports are summed per day
+  for(const k in sess)daily[k]=Math.max(daily[k]||0,sess[k]);
+  const rows=Object.entries(daily).map(([k,v])=>[dayNum(k),v]).filter(r=>r[0]>0&&r[0]<65536&&r[1]>0);
+  if(!rows.length){toast('No rows like 2026-09-19,132 found in that file');return}
+  S.noCheer=Date.now()+20000;
+  rows.forEach(([d,m])=>hist.set(d,Math.max(hist.get(d)||0,m)));saveH();render();
+  for(let i=0;i<rows.length;i+=16)send('IMP '+rows.slice(i,i+16).map(r=>r[0]+','+r[1]).join(' '));
+  send('IMPEND');toast('Sending '+rows.length+' days to the device\u2026');
+};
 $('#clr').onclick=()=>{if(confirm('Clear the copy stored in this browser? The device keeps its own history.')){hist.clear();saveH();render()}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function renderTodos(){
@@ -347,7 +373,7 @@ $('#wipe').onclick=()=>{
   if(!conn){toast('Connect to the device first, so it is erased too.');return}
   if(prompt('This erases EVERYTHING on the device and in this browser (name, Wi-Fi, history, to-dos, settings).\nType RESET to continue:')!=='RESET')return;
   send('WIPE');hist.clear();S.cfg={};S.pend={};S.todos=[];S.ses=0;
-  ['fa.hist','fa.cfg','fa.pend','fa.todos','fa.theme'].forEach(k=>LS.set(k,null));
+  ['fa.days','fa.cfg','fa.pend','fa.todos','fa.theme'].forEach(k=>LS.set(k,null));
   applyTh();renderTodos();render();toast('Erased. The device is restarting \u2014 reconnect when it shows the set-up code.');
 };
 const TH=[['','Peach'],['lav','Lavender'],['mint','Mint'],['sky','Sky']];
