@@ -2,685 +2,2008 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
   <title>Find City by Time</title>
-  <!-- Matching Location-Pin + Clock SVG Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='50%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230b1120'/%3E%3Cpath d='M16 28C16 28 7 20.2 7 13.5A9 9 0 1 1 25 13.5C25 20.2 16 28 16 28Z' fill='url(%23g)' fill-opacity='0.2' stroke='url(%23g)' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='13.5' r='5.5' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1.2'/%3E%3Cpath d='M16 10.2V13.5L18.5 15' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- D3.js & TopoJSON for Zero-Key Interactive Vector World Map -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23231e19'/%3E%3Cpath d='M16 27C16 27 8 20 8 13.8A8 8 0 1 1 24 13.8C24 20 16 27 16 27Z' fill='%23186a61' fill-opacity='.22' stroke='%2340a99b' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='13.8' r='4.8' fill='none' stroke='%23f2e9dc' stroke-opacity='.4' stroke-width='1.3'/%3E%3Cpath d='M16 10.8V13.8L18.3 15.2' fill='none' stroke='%23f2e9dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='13.8' r='1' fill='%23e08a3c'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            slate: {
-              850: '#131c2e',
-              925: '#0b1120',
-              950: '#060a13'
-            }
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
-    /* Custom Scrollbars & Crisp Transitions */
-    ::-webkit-scrollbar {
+    :root {
+      color-scheme: light;
+
+      --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+      /* Warm paper neutrals */
+      --bg: oklch(0.965 0.010 85);
+      --surface: oklch(0.992 0.004 85);
+      --surface-2: oklch(0.935 0.012 82);
+      --surface-3: oklch(0.900 0.014 80);
+      --ink: oklch(0.20 0.018 75);
+      --ink-2: oklch(0.38 0.020 75);
+      --ink-3: oklch(0.49 0.018 78);
+      --line: oklch(0.875 0.012 80);
+      --line-strong: oklch(0.720 0.018 78);
+
+      /* Role colors: anchor teal, target ochre, selection vermilion */
+      --anchor: oklch(0.47 0.095 178);
+      --anchor-fg: oklch(0.99 0.004 85);
+      --anchor-soft: oklch(0.930 0.028 178);
+      --anchor-line: oklch(0.80 0.050 178);
+
+      --target: oklch(0.60 0.135 62);
+      --target-fg: oklch(0.18 0.02 70);
+      --target-strong: oklch(0.50 0.125 58);
+      --target-soft: oklch(0.945 0.035 78);
+      --target-line: oklch(0.84 0.070 72);
+
+      --signal: oklch(0.50 0.175 36);
+      --signal-soft: oklch(0.94 0.030 40);
+      --signal-line: oklch(0.82 0.080 40);
+
+      --danger: oklch(0.52 0.18 25);
+      --danger-soft: oklch(0.94 0.03 30);
+      --focus: oklch(0.50 0.175 36);
+
+      --radius-panel: 14px;
+      --radius-control: 8px;
+      --radius-small: 5px;
+
+      --shadow-overlay: 0 1px 2px oklch(0 0 0 / 0.06), 0 10px 28px -8px oklch(0.20 0.02 75 / 0.22);
+      --shadow-toast: 0 1px 2px oklch(0 0 0 / 0.08), 0 12px 32px -10px oklch(0.1 0.01 70 / 0.35);
+
+      /* Map surface tokens */
+      --map-ocean: oklch(0.905 0.014 82);
+      --map-ocean-stroke: oklch(0.80 0.015 80);
+      --map-land: oklch(0.975 0.008 85);
+      --map-land-stroke: oklch(0.78 0.014 80);
+      --map-graticule: oklch(0.50 0.02 80 / 0.16);
+      --map-axis: oklch(0.45 0.04 190 / 0.30);
+      --map-night: oklch(0.25 0.03 260 / 0.16);
+      --map-night-stroke: oklch(0.40 0.05 250 / 0.25);
+      --map-band-fill: oklch(0.60 0.135 62 / 0.16);
+      --map-band-stroke: oklch(0.60 0.135 62 / 0.55);
+      --map-band-active: oklch(0.55 0.175 36 / 0.85);
+      --map-pin-matched: oklch(0.60 0.135 62);
+      --map-pin-anchor: oklch(0.47 0.095 178);
+      --map-pin-focus: oklch(0.55 0.175 36);
+      --map-pin-halo: oklch(0.992 0.004 85);
+      --map-pin-bg-city: oklch(0.55 0.02 78 / 0.45);
+      --map-ring-anchor: oklch(0.47 0.095 178 / 0.45);
+      --map-ring-target: oklch(0.60 0.135 62 / 0.45);
+      --map-ring-focus: oklch(0.55 0.175 36 / 0.55);
+      --map-label-anchor: oklch(0.40 0.09 178);
+      --map-label-target: oklch(0.46 0.12 58);
+      --map-label-focus: oklch(0.45 0.15 36);
+      --map-label-halo: oklch(0.985 0.004 85);
+      --map-arc: oklch(0.60 0.135 62 / 0.55);
+      --map-arc-focus: oklch(0.55 0.175 36);
+
+      --tooltip-bg: oklch(0.20 0.018 75);
+      --tooltip-fg: oklch(0.96 0.006 85);
+      --tooltip-mute: oklch(0.78 0.014 82);
+      --tooltip-line: oklch(0.34 0.014 76);
+      --tooltip-accent: oklch(0.78 0.12 72);
+    }
+
+    html.dark {
+      color-scheme: dark;
+
+      --bg: oklch(0.155 0.012 72);
+      --surface: oklch(0.195 0.013 72);
+      --surface-2: oklch(0.235 0.014 72);
+      --surface-3: oklch(0.285 0.015 74);
+      --ink: oklch(0.94 0.008 85);
+      --ink-2: oklch(0.76 0.012 82);
+      --ink-3: oklch(0.62 0.014 80);
+      --line: oklch(0.30 0.013 74);
+      --line-strong: oklch(0.40 0.015 76);
+
+      --anchor: oklch(0.72 0.105 178);
+      --anchor-fg: oklch(0.15 0.02 178);
+      --anchor-soft: oklch(0.26 0.035 178);
+      --anchor-line: oklch(0.39 0.060 178);
+
+      --target: oklch(0.76 0.130 70);
+      --target-fg: oklch(0.17 0.02 70);
+      --target-strong: oklch(0.82 0.130 74);
+      --target-soft: oklch(0.27 0.035 68);
+      --target-line: oklch(0.42 0.070 68);
+
+      --signal: oklch(0.68 0.165 40);
+      --signal-soft: oklch(0.25 0.035 36);
+      --signal-line: oklch(0.42 0.080 36);
+
+      --danger: oklch(0.70 0.16 25);
+      --danger-soft: oklch(0.26 0.04 25);
+      --focus: oklch(0.70 0.165 40);
+
+      --shadow-overlay: 0 0 0 1px oklch(1 0 0 / 0.05), 0 14px 36px -10px oklch(0 0 0 / 0.65);
+      --shadow-toast: 0 0 0 1px oklch(1 0 0 / 0.05), 0 14px 36px -10px oklch(0 0 0 / 0.65);
+
+      --map-ocean: oklch(0.145 0.012 72);
+      --map-ocean-stroke: oklch(0.28 0.013 74);
+      --map-land: oklch(0.235 0.014 74);
+      --map-land-stroke: oklch(0.36 0.014 76);
+      --map-graticule: oklch(0.78 0.02 82 / 0.07);
+      --map-axis: oklch(0.72 0.06 190 / 0.22);
+      --map-night: oklch(0.08 0.02 260 / 0.42);
+      --map-night-stroke: oklch(0.62 0.07 210 / 0.22);
+      --map-band-fill: oklch(0.76 0.13 70 / 0.14);
+      --map-band-stroke: oklch(0.76 0.13 70 / 0.50);
+      --map-band-active: oklch(0.68 0.165 40 / 0.90);
+      --map-pin-matched: oklch(0.76 0.13 70);
+      --map-pin-anchor: oklch(0.72 0.105 178);
+      --map-pin-focus: oklch(0.68 0.165 40);
+      --map-pin-halo: oklch(0.155 0.012 72);
+      --map-pin-bg-city: oklch(0.72 0.015 82 / 0.35);
+      --map-ring-anchor: oklch(0.72 0.105 178 / 0.45);
+      --map-ring-target: oklch(0.76 0.13 70 / 0.45);
+      --map-ring-focus: oklch(0.68 0.165 40 / 0.55);
+      --map-label-anchor: oklch(0.78 0.10 178);
+      --map-label-target: oklch(0.82 0.12 74);
+      --map-label-focus: oklch(0.74 0.15 42);
+      --map-label-halo: oklch(0.155 0.012 72);
+      --map-arc: oklch(0.76 0.13 70 / 0.45);
+      --map-arc-focus: oklch(0.68 0.165 40);
+
+      --tooltip-bg: oklch(0.27 0.014 74);
+      --tooltip-fg: oklch(0.96 0.006 85);
+      --tooltip-mute: oklch(0.77 0.014 82);
+      --tooltip-line: oklch(0.38 0.014 76);
+      --tooltip-accent: oklch(0.84 0.12 74);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+    html, body { margin: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    ::selection { background: var(--signal-soft); color: var(--ink); }
+
+    button, input { font: inherit; color: inherit; }
+    button { background: none; border: 0; padding: 0; cursor: pointer; }
+    input { margin: 0; }
+
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .hidden { display: none !important; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ink-3); }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    /* ─── Top bar ─── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-text { min-width: 0; }
+    .brand-text h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .brand-text p {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .theme-icon-sun { display: none; }
+    .theme-icon-moon { display: block; }
+    html.dark .theme-icon-sun { display: block; }
+    html.dark .theme-icon-moon { display: none; }
+
+    /* ─── Buttons ─── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 550;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: var(--surface-2); color: var(--ink); border-color: var(--line-strong); }
+    .btn:active { transform: scale(0.98); }
+    .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .btn-xs { height: 26px; padding: 0 8px; font-size: 11.5px; }
+    .btn-block { width: 100%; }
+    .btn-invert { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn-invert:hover { background: var(--ink-2); border-color: var(--ink-2); color: var(--bg); }
+    .btn-anchor-soft { background: var(--anchor-soft); color: var(--anchor); border-color: var(--anchor-line); }
+    .btn-anchor-soft:hover { background: var(--anchor-soft); color: var(--anchor); border-color: var(--anchor); }
+    .btn-danger-soft { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+    .btn-danger-soft:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink-2);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--ink); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    /* ─── Page layout ─── */
+    .page {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ─── Control console ─── */
+    .console {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+    }
+    .console-side {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .console-bridge {
+      padding: 20px 16px;
+      background: var(--surface-2);
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .side-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 650;
+      letter-spacing: -0.005em;
+    }
+    .role-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .role-dot.is-anchor { background: var(--anchor); }
+    .role-dot.is-target { background: var(--target); }
+    .role-dot.is-signal { background: var(--signal); }
+    .side-tools { display: flex; align-items: center; gap: 6px; }
+
+    .live-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .live-toggle:hover { border-color: var(--line-strong); }
+    .live-dot {
+      position: relative;
       width: 6px;
       height: 6px;
+      border-radius: 50%;
+      background: var(--ink-3);
+      flex-shrink: 0;
     }
-    ::-webkit-scrollbar-track {
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: inherit;
+      opacity: 0;
+    }
+    .live-toggle.is-live {
+      background: var(--anchor-soft);
+      border-color: var(--anchor-line);
+      color: var(--anchor);
+    }
+    .live-toggle.is-live .live-dot { background: var(--anchor); }
+    .live-toggle.is-live .live-dot::after { animation: livePulse 1.8s ease-out infinite; }
+    @keyframes livePulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      75%, 100% { transform: scale(2.8); opacity: 0; }
+    }
+
+    .field-label { font-size: 12px; font-weight: 550; color: var(--ink-2); }
+    .field-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .field-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .preset-shifts { display: flex; align-items: center; gap: 8px; }
+    .preset-shift-btn {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      transition: color 0.15s ease;
+      height: 20px;
+    }
+    .preset-shift-btn:hover { color: var(--target-strong); }
+
+    .city-dropdown { position: relative; }
+    .city-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .city-trigger:hover { border-color: var(--line-strong); background: var(--surface-2); }
+    .city-trigger-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .city-flag-lg { font-size: 20px; line-height: 1; flex-shrink: 0; display: inline-grid; place-items: center; }
+    .city-flag-lg.is-mystery {
+      width: 26px;
+      height: 26px;
+      border: 1px solid var(--target-line);
+      border-radius: 6px;
+      background: var(--target-soft);
+      color: var(--target-strong);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .city-trigger-text { display: flex; flex-direction: column; min-width: 0; }
+    .city-trigger-name {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .city-trigger-sub {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+    .city-trigger > svg { width: 15px; height: 15px; color: var(--ink-3); flex-shrink: 0; }
+
+    .menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 50;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface);
+      box-shadow: var(--shadow-overlay);
+      overflow: hidden;
+    }
+    .menu-search { position: relative; padding: 8px; border-bottom: 1px solid var(--line); }
+    .menu-search svg {
+      position: absolute;
+      left: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+    .menu-search input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px 0 30px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .menu-search input::placeholder { color: var(--ink-3); }
+    .menu-search input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 1px var(--focus); }
+    .menu-list { max-height: 280px; overflow-y: auto; }
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      transition: background-color 0.12s ease;
+    }
+    .menu-item:last-child { border-bottom: 0; }
+    .menu-item:hover { background: var(--surface-2); }
+    .menu-item.is-selected { background: var(--anchor-soft); }
+    .menu-item.is-selected-target { background: var(--target-soft); }
+    .menu-item-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-flag { font-size: 18px; line-height: 1; flex-shrink: 0; }
+    .menu-icon {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--target-line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--target-strong);
+      flex-shrink: 0;
+    }
+    .menu-icon svg { width: 14px; height: 14px; }
+    .menu-item-text { display: flex; flex-direction: column; min-width: 0; }
+    .menu-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-item-country { font-weight: 400; color: var(--ink-3); }
+    .menu-item-tz {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-item-special .menu-item-name { color: var(--target-strong); }
+    .offset-chip {
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-small);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .menu-item-time { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+    .menu-time-12 { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--target-strong); white-space: nowrap; }
+    .menu-time-24 { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+    .menu-empty { padding: 18px 14px; text-align: center; font-size: 12px; color: var(--ink-3); }
+
+    .clock-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .clock-row { display: flex; align-items: stretch; gap: 6px; }
+    .clock-field {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      padding: 3px;
+      transition: border-color 0.15s ease;
+    }
+    .clock-field:hover { border-color: var(--line-strong); }
+    .clock-field:focus-within { border-color: var(--focus); }
+    .step-btn {
+      width: 28px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.1s ease;
+    }
+    .step-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .step-btn:active { transform: scale(0.94); }
+    .step-btn svg { width: 14px; height: 14px; }
+    .clock-value {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .clock-value input {
+      width: 46px;
+      border: 0;
       background: transparent;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      color: var(--ink);
+      padding: 0;
     }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.25);
-      border-radius: 9999px;
+    .clock-value input:focus { outline: none; }
+    .clock-unit {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      line-height: 1.2;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: rgba(148, 163, 184, 0.45);
+    .clock-colon {
+      align-self: center;
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+    .period-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      width: 74px;
+      flex-shrink: 0;
+    }
+    .period-btn {
+      height: 100%;
+      padding: 0 2px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-3);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .period-btn:hover { color: var(--ink); background: var(--surface-2); }
+    .period-btn.is-active { background: var(--ink); color: var(--surface); }
+
+    .bridge-field { display: flex; flex-direction: column; gap: 6px; }
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+    }
+    .tolerance-btn {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--ink-2);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .tolerance-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .tolerance-btn.is-active { background: var(--ink); color: var(--surface); }
+    .delta-readout { text-align: center; }
+    .delta-value {
+      display: block;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 23px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .delta-note { display: block; margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
+
+    .mode-tag {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--target-line);
+      border-radius: var(--radius-small);
+      background: var(--target-soft);
+      color: var(--target-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .mode-tag.is-locked {
+      border-color: var(--signal-line);
+      background: var(--signal-soft);
+      color: var(--signal);
     }
 
-    /* Number input spinner removal */
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      -webkit-appearance: none;
+    /* ─── Compare banner ─── */
+    .compare-banner {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+      padding: 16px 20px;
+    }
+    .compare-grid {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 18px;
+    }
+    .compare-route { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+    .city-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface-2);
+      min-width: 0;
+    }
+    .city-chip.is-anchor { border-color: var(--anchor-line); background: var(--anchor-soft); }
+    .city-chip.is-target { border-color: var(--target-line); background: var(--target-soft); }
+    .chip-flag { font-size: 19px; line-height: 1; flex-shrink: 0; }
+    .city-chip-name {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .city-chip-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .city-chip.is-anchor .city-chip-time { color: var(--anchor); }
+    .city-chip.is-target .city-chip-time { color: var(--target-strong); }
+    .compare-arrow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      min-width: 0;
+    }
+    .compare-arrow svg { width: 16px; height: 16px; color: var(--ink-3); flex-shrink: 0; }
+    .compare-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-small);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .tag-ok { border-color: var(--anchor-line); background: var(--anchor-soft); color: var(--anchor); }
+    .tag-warn { border-color: var(--target-line); background: var(--target-soft); color: var(--target-strong); }
+    .tag-signal { border-color: var(--signal-line); background: var(--signal-soft); color: var(--signal); }
+
+    /* ─── Map panel ─── */
+    .map-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+    .map-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .map-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+    .map-title-group h2 {
       margin: 0;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: -0.005em;
     }
-    input[type="number"] {
-      -moz-appearance: textfield;
+    .map-legend {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin: 0;
+      padding: 0 0 0 14px;
+      border-left: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-2);
     }
+    .map-legend li { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .legend-dot.anchor { background: var(--anchor); }
+    .legend-dot.target { background: var(--target); }
+    .legend-band {
+      width: 14px;
+      height: 8px;
+      border-radius: 2px;
+      border: 1px solid var(--target-line);
+      background: var(--target-soft);
+    }
+    .map-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 550;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .toggle-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .toggle-btn:hover { background: var(--surface-2); border-color: var(--line-strong); color: var(--ink); }
+    .toggle-btn[aria-pressed="true"] {
+      background: var(--anchor-soft);
+      border-color: var(--anchor-line);
+      color: var(--anchor);
+    }
+    .zoom-group {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .zoom-group button {
+      height: 100%;
+      padding: 0 9px;
+      border-left: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .zoom-group button:first-child { border-left: 0; }
+    .zoom-group button:hover { background: var(--surface-2); color: var(--ink); }
 
-    /* Animated Geodesic Arc on Map */
-    @keyframes dashFlow {
-      to {
-        stroke-dashoffset: -28;
-      }
+    .map-canvas {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 8;
+      min-height: 300px;
+      max-height: 520px;
+      background: var(--map-ocean);
+      overflow: hidden;
+      user-select: none;
+      cursor: grab;
     }
-    .geodesic-arc {
-      stroke-dasharray: 5 4;
-      animation: dashFlow 1.6s linear infinite;
-    }
+    .map-canvas:active { cursor: grabbing; }
+    #worldMapSvg { width: 100%; height: 100%; display: block; }
 
-    /* Pulse ring for known & matched pins */
+    .map-sphere { fill: var(--map-ocean); stroke: var(--map-ocean-stroke); stroke-width: 1; }
+    .map-graticule { fill: none; stroke: var(--map-graticule); stroke-width: 0.6; }
+    .map-axis { fill: none; stroke: var(--map-axis); stroke-width: 0.8; stroke-dasharray: 3 3; }
+    .map-country { fill: var(--map-land); stroke: var(--map-land-stroke); stroke-width: 0.55; }
+    .map-night { fill: var(--map-night); stroke: var(--map-night-stroke); stroke-width: 0.8; }
+    .map-band { fill: var(--map-band-fill); stroke: var(--map-band-stroke); stroke-width: 0.9; }
+    .map-band.is-active { stroke: var(--map-band-active); stroke-width: 1.4; }
+    .map-band.is-scrub { fill: none; stroke: var(--map-band-active); stroke-width: 1.25; stroke-dasharray: 4 2; }
+    .map-arc { fill: none; stroke: var(--map-arc); stroke-width: 1.15; opacity: 0.9; }
+    .map-arc.is-focus { stroke: var(--map-arc-focus); stroke-width: 2.4; }
+    .map-arc.is-dim { opacity: 0.25; }
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    .geodesic-arc { stroke-dasharray: 5 4; animation: dashFlow 1.6s linear infinite; }
     @keyframes radarPulse {
-      0% {
-        transform: scale(0.85);
-        opacity: 0.85;
-      }
-      70% {
-        transform: scale(2.35);
-        opacity: 0;
-      }
-      100% {
-        transform: scale(2.35);
-        opacity: 0;
-      }
+      0% { transform: scale(0.85); opacity: 0.85; }
+      70% { transform: scale(2.35); opacity: 0; }
+      100% { transform: scale(2.35); opacity: 0; }
     }
-    .pulse-ring {
+    .pin-ring {
       transform-box: fill-box;
       transform-origin: center;
       animation: radarPulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
     }
+    .bg-city { fill: var(--map-pin-bg-city); cursor: pointer; }
+    .pin-dot { stroke: var(--map-pin-halo); stroke-width: 1.4; }
+    .map-pin.is-anchor .pin-dot { fill: var(--map-pin-anchor); }
+    .map-pin.is-target .pin-dot { fill: var(--map-pin-focus); }
+    .map-pin.is-matched .pin-dot { fill: var(--map-pin-matched); }
+    .map-pin.is-anchor .pin-ring { fill: var(--map-ring-anchor); }
+    .map-pin.is-target .pin-ring { fill: var(--map-ring-focus); }
+    .map-pin.is-matched .pin-ring { fill: var(--map-ring-target); }
+    .pin-label {
+      font-family: var(--font-sans);
+      font-size: 9.5px;
+      font-weight: 600;
+      paint-order: stroke;
+      stroke: var(--map-label-halo);
+      stroke-width: 2.8px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .map-pin.is-anchor .pin-label { fill: var(--map-label-anchor); }
+    .map-pin.is-target .pin-label { fill: var(--map-label-focus); }
+    .map-pin.is-matched .pin-label { fill: var(--map-label-target); }
 
-    /* Subtle glass background */
-    .glass-panel {
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+    .map-tooltip {
+      position: absolute;
+      z-index: 20;
+      width: max-content;
+      max-width: 250px;
+      padding: 10px 12px;
+      border: 1px solid var(--tooltip-line);
+      border-radius: var(--radius-control);
+      background: var(--tooltip-bg);
+      color: var(--tooltip-fg);
+      box-shadow: var(--shadow-toast);
+      pointer-events: none;
+    }
+    .tt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tt-name { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; }
+    .tt-role {
+      padding: 1px 5px;
+      border: 1px solid var(--tooltip-line);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--tooltip-mute);
+      white-space: nowrap;
+    }
+    .tt-sub { margin-top: 2px; font-size: 11px; color: var(--tooltip-mute); }
+    .tt-sub .mono { font-size: 10.5px; }
+    .tt-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--tooltip-line);
+      font-family: var(--font-mono);
+    }
+    .tt-time { font-size: 13px; font-weight: 600; color: var(--tooltip-accent); }
+    .tt-offset { font-size: 11px; color: var(--tooltip-mute); }
+
+    .map-readouts {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: none;
+      max-width: calc(100% - 24px);
+    }
+    .readout-chip {
+      padding: 5px 9px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+    .readout-chip .readout-strong { color: var(--ink); font-weight: 600; }
+    .readout-chip.is-signal {
+      border-color: var(--signal-line);
+      background: var(--signal-soft);
+      color: var(--signal);
     }
 
-    /* Custom Range Slider for Longitudinal Offset Band Scrubber */
+    /* ─── Offset scrubber ─── */
+    .scrubber {
+      border-top: 1px solid var(--line);
+      padding: 14px 18px 16px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .scrubber-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+    }
+    .scrubber-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+    .scrubber-hint { font-weight: 400; font-size: 12px; color: var(--ink-3); }
+    .scrubber-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .band-readout {
+      padding: 5px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+    .band-readout .b-offset { color: var(--ink); font-weight: 600; }
+    .band-readout .b-time { color: var(--target-strong); font-weight: 600; }
+    .band-readout .b-count { color: var(--anchor); font-weight: 600; }
+    .scrubber-row { display: flex; align-items: center; gap: 10px; }
+    .nudge-group {
+      display: inline-flex;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .nudge-group button {
+      height: 28px;
+      padding: 0 8px;
+      border-left: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .nudge-group button:first-child { border-left: 0; }
+    .nudge-group button:hover { background: var(--surface-2); color: var(--ink); }
+    .slider-shell { position: relative; flex: 1 1 auto; min-width: 0; padding: 22px 0 16px; }
+    .anchor-marker {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      pointer-events: none;
+      transition: left 0.15s ease;
+    }
+    .anchor-pin-label {
+      padding: 1px 5px;
+      border: 1px solid var(--anchor-line);
+      border-radius: 4px;
+      background: var(--anchor-soft);
+      color: var(--anchor);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .anchor-pin-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--anchor); }
+    .slider-track-wrap { position: relative; display: flex; align-items: center; height: 24px; }
+    .slider-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .slider-range-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0;
+      background: var(--target);
+      opacity: 0.6;
+    }
     .offset-band-slider {
       -webkit-appearance: none;
       appearance: none;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 24px;
+      margin: 0;
       background: transparent;
       cursor: pointer;
     }
-    .offset-band-slider:focus {
-      outline: none;
-    }
-    .offset-band-slider::-webkit-slider-runnable-track {
-      height: 8px;
-      border-radius: 9999px;
-    }
+    .offset-band-slider:focus-visible { outline: none; }
+    .offset-band-slider::-webkit-slider-runnable-track { height: 8px; background: transparent; border-radius: 999px; }
     .offset-band-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      height: 20px;
-      width: 20px;
-      border-radius: 9999px;
-      background: #f59e0b;
-      border: 2.5px solid #0f172a;
-      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
-      margin-top: -6px;
-      transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+      width: 18px;
+      height: 18px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: var(--target);
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--target-strong), 0 1px 3px oklch(0 0 0 / 0.25);
     }
-    .offset-band-slider::-webkit-slider-thumb:hover {
-      transform: scale(1.12);
-      background: #fbbf24;
-      box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.32), 0 3px 8px rgba(0, 0, 0, 0.4);
+    .offset-band-slider:focus-visible::-webkit-slider-thumb {
+      box-shadow: 0 0 0 1px var(--target-strong), 0 0 0 4px var(--focus);
     }
-    .offset-band-slider::-moz-range-track {
-      height: 8px;
-      border-radius: 9999px;
-    }
+    .offset-band-slider::-moz-range-track { height: 8px; background: transparent; border-radius: 999px; }
     .offset-band-slider::-moz-range-thumb {
-      height: 20px;
-      width: 20px;
-      border-radius: 9999px;
-      background: #f59e0b;
-      border: 2.5px solid #0f172a;
-      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25), 0 2px 6px rgba(0, 0, 0, 0.35);
-      transition: transform 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--target);
+      border: 2px solid var(--surface);
+      box-shadow: 0 0 0 1px var(--target-strong);
     }
-    .offset-band-slider::-moz-range-thumb:hover {
-      transform: scale(1.12);
-      background: #fbbf24;
+    .offset-band-slider:focus-visible::-moz-range-thumb {
+      box-shadow: 0 0 0 1px var(--target-strong), 0 0 0 4px var(--focus);
+    }
+    .slider-ticks {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 14px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-3);
+    }
+    .slider-ticks button {
+      position: absolute;
+      bottom: 0;
+      white-space: nowrap;
+      transition: color 0.12s ease;
+    }
+    .slider-ticks button:hover { color: var(--ink); }
+    .slider-ticks .tick-start { transform: translateX(0); }
+    .slider-ticks .tick-mid { transform: translateX(-50%); }
+    .slider-ticks .tick-end { transform: translateX(-100%); }
+    .slider-ticks .tick-utc { color: var(--ink-2); font-weight: 600; }
+
+    /* ─── Results ─── */
+    .results { display: flex; flex-direction: column; gap: 12px; }
+    .results-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .results-head h2 {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.012em;
+      line-height: 1.25;
+    }
+    .results-head p {
+      margin: 4px 0 0;
+      max-width: 68ch;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .count-badge {
+      padding: 2px 7px;
+      border: 1px solid var(--target-line);
+      border-radius: var(--radius-small);
+      background: var(--target-soft);
+      color: var(--target-strong);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+    .search-field { position: relative; width: 260px; max-width: 100%; }
+    .search-field > svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 15px;
+      height: 15px;
+      color: var(--ink-3);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px 0 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface);
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .search-input::placeholder { color: var(--ink-3); }
+    .search-input:focus { border-color: var(--focus); outline: none; box-shadow: 0 0 0 1px var(--focus); }
+
+    .results-ledger {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-panel);
+      overflow: hidden;
+    }
+    .result-group + .result-group { border-top: 1px solid var(--line-strong); }
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      padding: 15px 20px;
+    }
+    .result-head-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      min-width: 0;
+    }
+    .offset-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .offset-btn:hover { border-color: var(--ink-3); background: var(--surface); }
+    .offset-relative { font-size: 12.5px; color: var(--ink-2); }
+    .result-clock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 16px;
+      border-left: 1px solid var(--line);
+    }
+    .result-clock-label { font-size: 11px; color: var(--ink-3); line-height: 1.2; }
+    .result-clock-value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--target-strong);
+      line-height: 1.15;
+    }
+    .result-clock-24 { font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+
+    .city-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+    }
+    .city-cell {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      padding: 11px 12px;
+      background: var(--surface);
+      box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line);
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .city-cell:hover { background: var(--surface-2); }
+    .city-cell.is-anchor { background: var(--anchor-soft); }
+    .city-cell.is-focused { background: var(--signal-soft); }
+    .city-cell.is-target { background: var(--target-soft); }
+    .city-cell-main { flex: 1 1 auto; min-width: 0; }
+    .city-cell-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px; }
+    .city-flag { font-size: 15px; line-height: 1; }
+    .city-name {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .city-tag {
+      padding: 1px 4px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.4;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .city-tag.anchor { border-color: var(--anchor-line); background: var(--anchor-soft); color: var(--anchor); }
+    .city-tag.target { border-color: var(--target-line); background: var(--target-soft); color: var(--target-strong); }
+    .city-country {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--ink-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .city-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .city-time { color: var(--target-strong); font-weight: 600; white-space: nowrap; }
+    .city-tz { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .city-actions { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+    .cell-btn {
+      width: 27px;
+      height: 27px;
+      display: grid;
+      place-items: center;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--ink-3);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .cell-btn svg { width: 14px; height: 14px; }
+    .cell-btn:hover { background: var(--surface); border-color: var(--line); color: var(--ink); }
+    .city-empty {
+      grid-column: 1 / -1;
+      padding: 14px 20px;
+      background: var(--surface);
+      box-shadow: 0 1px 0 var(--line);
+      font-size: 12px;
+      color: var(--ink-3);
+      font-style: italic;
+    }
+
+    .overlap { padding: 14px 20px 16px; border-top: 1px solid var(--line); }
+    .overlap-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .overlap-title { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+    .overlap-legend { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); }
+    .overlap-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 8px; height: 8px; border-radius: 2px; }
+    .swatch.work { background: var(--anchor); }
+    .swatch.social { background: var(--target); }
+    .overlap-scroll { overflow-x: auto; padding-bottom: 2px; }
+    .overlap-track {
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      gap: 2px;
+      min-width: 560px;
+    }
+    .overlap-cell {
+      min-width: 0;
+      padding: 4px 1px;
+      border-radius: 3px;
+      background: var(--surface-2);
+      color: var(--ink-3);
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      line-height: 1.25;
+    }
+    .overlap-cell .oc-target { display: block; font-weight: 600; }
+    .overlap-cell .oc-known { display: block; font-size: 8.5px; opacity: 0.7; }
+    .overlap-cell.is-work { background: var(--anchor-soft); color: var(--anchor); box-shadow: inset 0 0 0 1px var(--anchor-line); }
+    .overlap-cell.is-social { background: var(--target-soft); color: var(--target-strong); }
+
+    .iana-details { padding: 0 20px 12px; }
+    .iana-summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 0;
+      list-style: none;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      user-select: none;
+    }
+    .iana-summary::-webkit-details-marker { display: none; }
+    .iana-summary:hover { color: var(--ink); }
+    .iana-summary svg {
+      width: 12px;
+      height: 12px;
+      color: var(--signal);
+      transition: transform 0.15s ease;
+      flex-shrink: 0;
+    }
+    .iana-details[open] .iana-summary svg { transform: rotate(90deg); }
+    .iana-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface-2);
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .iana-chip {
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-2);
+      transition: border-color 0.12s ease, color 0.12s ease;
+    }
+    .iana-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+
+    .empty-state {
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--target-line);
+      border-radius: 50%;
+      background: var(--target-soft);
+      color: var(--target-strong);
+    }
+    .empty-icon svg { width: 18px; height: 18px; }
+    .empty-state h3 { margin: 0; font-size: 15px; font-weight: 650; }
+    .empty-state p { margin: 0; max-width: 58ch; font-size: 13px; line-height: 1.55; color: var(--ink-2); }
+    .empty-suggest-label {
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--ink-3);
+    }
+    .empty-suggestions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 640px;
+      text-align: left;
+    }
+    .suggestion-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--surface-2);
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .suggestion-btn:hover { border-color: var(--line-strong); background: var(--surface); }
+    .suggestion-title { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+    .suggestion-sub { font-size: 11.5px; color: var(--ink-3); line-height: 1.4; }
+
+    /* ─── Toast ─── */
+    .toast-wrap {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast-wrap.is-visible { opacity: 1; transform: translateY(0); }
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: min(420px, calc(100vw - 40px));
+      padding: 10px 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-control);
+      background: var(--ink);
+      color: var(--bg);
+      box-shadow: var(--shadow-toast);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+    .toast svg { width: 15px; height: 15px; color: var(--anchor); flex-shrink: 0; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 1100px) {
+      .console { grid-template-columns: minmax(0, 1fr); }
+      .console-bridge {
+        border-left: 0;
+        border-right: 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        align-items: end;
+        gap: 12px;
+      }
+      .delta-readout { text-align: left; }
+    }
+
+    @media (max-width: 720px) {
+      .slider-ticks .sm-inline { display: none; }
+      .topbar-inner { padding: 0 14px; height: 54px; }
+      .brand-text p { display: none; }
+      .page { padding: 14px 14px 56px; gap: 14px; }
+      .console-side { padding: 16px; }
+      .console-bridge { padding: 16px; }
+      .map-title-group { gap: 8px 12px; }
+      .map-legend { border-left: 0; padding-left: 0; }
+      .map-readouts { left: 8px; bottom: 8px; }
+      .map-canvas { min-height: 240px; }
+      .result-head { padding: 14px 16px; }
+      .result-clock { padding-left: 0; border-left: 0; }
+      .city-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+      .overlap { padding: 12px 16px 14px; }
+      .iana-details { padding: 0 16px 10px; }
+      .results-head h2 { font-size: 17px; }
+      .search-field { width: 100%; }
+      .search-input { font-size: 16px; }
+      .menu-search input { font-size: 16px; }
+      .scrubber { padding: 12px 14px 14px; }
+      .scrubber-hint { display: none; }
+      .scrubber-row { flex-wrap: wrap; }
+      .slider-shell { order: -1; flex-basis: 100%; }
+      .nudge-group:last-child { margin-left: auto; }
+    }
+
+    @media (max-width: 560px) {
+      .console-bridge { grid-template-columns: 1fr; align-items: stretch; }
+      .segmented { grid-template-columns: repeat(3, 1fr); }
+      .tolerance-btn { height: 32px; }
+      .delta-readout { text-align: left; }
+      .compare-banner { padding: 14px; }
+      .compare-route { align-items: stretch; width: 100%; }
+      .city-chip { flex: 1 1 100%; }
+      .compare-arrow { padding: 2px 0 2px 6px; }
+      .map-head { padding: 10px 14px; }
+      .map-tools { width: 100%; }
+      .side-head { align-items: flex-start; }
+      .clock-value input { font-size: 22px; }
+      .period-toggle { width: 66px; }
+      .toast-wrap { right: 12px; bottom: 12px; left: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-300 min-h-screen flex flex-col transition-colors duration-200">
+<body>
 
-  <!-- Top Navigation / Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 glass-panel">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3">
-        <div class="relative w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-900 border border-slate-800 dark:border-slate-700/80 flex items-center justify-center shadow-md shadow-sky-500/10 ring-1 ring-white/10 overflow-hidden shrink-0">
-          <!-- Subtle ambient radial glow inside badge -->
-          <div class="absolute inset-0 bg-gradient-to-tr from-emerald-500/20 via-sky-500/15 to-amber-500/20 pointer-events-none"></div>
-          <!-- Map Pin + Clock Face Emblem -->
-          <svg class="w-6 h-6 relative z-10" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="brandPinGrad" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#34d399" />
-                <stop offset="55%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#fbbf24" />
-              </linearGradient>
-            </defs>
-            <!-- Outer Map Pin Silhouette -->
-            <path
-              d="M12 21.5C12 21.5 5 15.2 5 10.2A7 7 0 1 1 19 10.2C19 15.2 12 21.5 12 21.5Z"
-              fill="url(#brandPinGrad)"
-              fill-opacity="0.18"
-              stroke="url(#brandPinGrad)"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <!-- Inner Clock Dial Ring -->
-            <circle cx="12" cy="10.2" r="4.4" stroke="#f8fafc" stroke-opacity="0.35" stroke-width="1.2" />
-            <!-- Clock Hands (Hour + Minute) -->
-            <path
-              d="M12 7.5V10.2L14 11.4"
-              stroke="#ffffff"
-              stroke-width="1.9"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <!-- Center Pivot Dot -->
-            <circle cx="12" cy="10.2" r="0.9" fill="#fbbf24" />
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 21.5C12 21.5 5 15.2 5 10.2A7 7 0 1 1 19 10.2C19 15.2 12 21.5 12 21.5Z" fill="var(--anchor-soft)" stroke="var(--anchor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="12" cy="10.2" r="4.4" stroke="var(--ink-3)" stroke-width="1.2" />
+            <path d="M12 7.5V10.2L14 11.4" stroke="var(--ink)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="12" cy="10.2" r="0.9" fill="var(--signal)" />
           </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Find City by Time</h1>
-          </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Reverse Time Zone & City Finder from Local Clock Times</p>
+        </span>
+        <div class="brand-text">
+          <h1>Find City by Time</h1>
+          <p>Reverse time-zone lookup from local clock readings</p>
         </div>
       </div>
 
-      <!-- Right Controls: Share URL, GitHub-ready Info, Theme Toggle -->
-      <div class="flex items-center gap-2">
-        <!-- Share Lookup Link Button -->
-        <button id="shareUrlBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition-colors" title="Copy shareable link with current time settings">
-          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+      <div class="topbar-actions">
+        <button id="shareUrlBtn" type="button" class="btn" title="Copy a shareable link with the current settings">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.4 4.5" />
+            <path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07l1.42-1.42" />
           </svg>
-          <span id="shareUrlBtnText">Share Lookup</span>
+          <span id="shareUrlBtnText">Share lookup</span>
         </button>
 
-        <!-- Theme Toggle Button -->
-        <button id="themeToggleBtn" type="button" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800 transition-colors" aria-label="Toggle color theme" title="Toggle Dark / Light Mode">
-          <!-- Sun Icon (shown in dark mode) -->
-          <svg id="themeIconSun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <button id="themeToggleBtn" type="button" class="icon-btn" aria-label="Toggle color theme" title="Toggle dark or light mode">
+          <svg class="theme-icon-sun" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
-            <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
           </svg>
-          <!-- Moon Icon (shown in light mode) -->
-          <svg id="themeIconMoon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          <svg class="theme-icon-moon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.35 15.35A9 9 0 0 1 8.65 3.65 9 9 0 1 0 20.35 15.35Z" />
           </svg>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="page">
 
-    <!-- Top Control Panel: Known City Time vs Unknown City Time -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+    <!-- Control console: anchor time, bridge controls, target time -->
+    <section class="console" aria-label="Time and city inputs">
 
-      <!-- Card 1: Known City & Time (Reference Anchor, Default: Dhaka) -->
-      <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm flex flex-col justify-between relative">
-        <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-          <div class="h-1 w-full bg-gradient-to-r from-emerald-500 to-teal-400"></div>
-        </div>
-
-        <div>
-          <!-- Card Header -->
-          <div class="flex items-center justify-between gap-2 mb-4 min-h-[28px]">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-500/20"></span>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">1. Known City &amp; Time (Anchor)</h2>
-            </div>
-
-            <!-- Live Sync Controls -->
-            <div class="flex items-center gap-1.5">
-              <button id="liveClockToggle" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" title="Toggle live real-time clock vs manual timestamp">
-                <span id="liveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
-                <span id="liveClockText">Live Now</span>
-              </button>
-              <button id="syncNowBtn" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors" title="Reset Known City clock to exact current live time">
-                Sync
-              </button>
-            </div>
-          </div>
-
-          <!-- Searchable Known City Selector -->
-          <div class="mb-4 relative" id="knownCityDropdownWrapper">
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="knownCityTrigger" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Reference City / Time Zone</label>
-              <span id="knownCatalogCount" class="text-[10px] font-mono text-slate-400 dark:text-slate-500">240+ cities · 450+ zones</span>
-            </div>
-            <button id="knownCityTrigger" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-950/80 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-500/40">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span id="knownCityFlag" class="text-lg leading-none select-none">🇧🇩</span>
-                <div class="truncate">
-                  <div class="text-sm font-semibold text-slate-900 dark:text-white truncate" id="knownCityLabel">Dhaka, Bangladesh</div>
-                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate" id="knownCitySublabel">Asia/Dhaka · UTC+06:00</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
+      <!-- Anchor side -->
+      <div class="console-side">
+        <div class="side-head">
+          <h2 class="side-title"><span class="role-dot is-anchor"></span>Anchor city and time</h2>
+          <div class="side-tools">
+            <button id="liveClockToggle" type="button" class="live-toggle is-live" aria-pressed="true" title="Toggle live real-time clock or manual time">
+              <span id="liveDot" class="live-dot"></span>
+              <span id="liveClockText">Live now</span>
             </button>
-
-            <!-- Dropdown Menu -->
-            <div id="knownCityMenu" class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
-              <div class="p-2 border-b border-slate-100 dark:border-slate-800">
-                <div class="relative">
-                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-                  </svg>
-                  <input id="knownCitySearchInput" type="text" placeholder="Search 450+ cities, countries, or UTC offsets..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-emerald-500" autocomplete="off" />
-                </div>
-              </div>
-              <div id="knownCityList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
-            </div>
+            <button id="syncNowBtn" type="button" class="btn btn-xs" title="Reset the anchor clock to current live time">Sync</button>
           </div>
         </div>
 
-        <!-- 12-Hour Time Picker for Known City -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Known City Time (12-Hour)</span>
-            <span id="known24hPreview" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">15:43 (24h)</span>
+        <div class="city-dropdown" id="knownCityDropdownWrapper">
+          <div class="field-label-row">
+            <label for="knownCityTrigger" class="field-label">Reference city or time zone</label>
+            <span id="knownCatalogCount" class="field-meta">240 map cities</span>
           </div>
+          <button id="knownCityTrigger" type="button" class="city-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="city-trigger-main">
+              <span id="knownCityFlag" class="city-flag-lg" aria-hidden="true"></span>
+              <span class="city-trigger-text">
+                <span id="knownCityLabel" class="city-trigger-name">Dhaka, Bangladesh</span>
+                <span id="knownCitySublabel" class="city-trigger-sub">Asia/Dhaka · UTC+06:00</span>
+              </span>
+            </span>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
 
-          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950/90 p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800">
-            <!-- Hour Box -->
-            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
-              <button type="button" data-step="known-hour-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Hour">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          <div id="knownCityMenu" class="menu hidden">
+            <div class="menu-search">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="knownCitySearchInput" type="text" placeholder="Search cities, countries, or UTC offsets" autocomplete="off" />
+            </div>
+            <div id="knownCityList" class="menu-list" role="listbox"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="clock-meta">
+            <span class="field-label">Anchor clock, 12-hour</span>
+            <span id="known24hPreview" class="field-meta">15:43 (24h)</span>
+          </div>
+          <div class="clock-row">
+            <div class="clock-field">
+              <button type="button" data-step="known-hour-down" class="step-btn" title="Previous hour" aria-label="Previous hour">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
               </button>
-              <div class="text-center">
-                <input id="knownHourInput" type="number" min="1" max="12" value="3" aria-label="Known city hour" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-emerald-500" />
-                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">HR</div>
+              <div class="clock-value">
+                <input id="knownHourInput" type="number" min="1" max="12" value="3" aria-label="Anchor city hour" />
+                <span class="clock-unit">Hr</span>
               </div>
-              <button type="button" data-step="known-hour-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Hour">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              <button type="button" data-step="known-hour-up" class="step-btn" title="Next hour" aria-label="Next hour">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
             </div>
-
-            <span class="font-mono text-2xl font-bold text-slate-400 dark:text-slate-600 select-none">:</span>
-
-            <!-- Minute Box -->
-            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
-              <button type="button" data-step="known-min-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Minute">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            <span class="clock-colon" aria-hidden="true">:</span>
+            <div class="clock-field">
+              <button type="button" data-step="known-min-down" class="step-btn" title="Previous minute" aria-label="Previous minute">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
               </button>
-              <div class="text-center">
-                <input id="knownMinInput" type="number" min="0" max="59" value="43" aria-label="Known city minute" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-emerald-500" />
-                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">MIN</div>
+              <div class="clock-value">
+                <input id="knownMinInput" type="number" min="0" max="59" value="43" aria-label="Anchor city minute" />
+                <span class="clock-unit">Min</span>
               </div>
-              <button type="button" data-step="known-min-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Minute">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+              <button type="button" data-step="known-min-up" class="step-btn" title="Next minute" aria-label="Next minute">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
             </div>
-
-            <!-- AM / PM Segmented Button -->
-            <div class="flex flex-col bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-0.5 shrink-0">
-              <button id="knownAmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">AM</button>
-              <button id="knownPmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">PM</button>
+            <div class="period-toggle" role="group" aria-label="Anchor AM or PM">
+              <button id="knownAmBtn" type="button" class="period-btn" aria-pressed="false">AM</button>
+              <button id="knownPmBtn" type="button" class="period-btn" aria-pressed="true">PM</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Center Delta, Swap & Tolerance Bridge -->
-      <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-4 shadow-sm flex flex-col items-center justify-between text-center gap-2">
-        <div class="w-full">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block mb-2">Precision Mode</span>
-          <div class="grid grid-cols-3 lg:grid-cols-1 gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800/80">
-            <button type="button" data-tolerance="0" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
-              Exact
-            </button>
-            <button type="button" data-tolerance="5" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
-              ±5 min
-            </button>
-            <button type="button" data-tolerance="15" class="tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium transition-all">
-              ±15m Snap
-            </button>
+      <!-- Bridge -->
+      <div class="console-bridge">
+        <div class="bridge-field">
+          <span class="field-label">Precision</span>
+          <div class="segmented" role="group" aria-label="Precision tolerance">
+            <button type="button" data-tolerance="0" class="tolerance-btn" aria-pressed="true">Exact</button>
+            <button type="button" data-tolerance="5" class="tolerance-btn" aria-pressed="false">±5 min</button>
+            <button type="button" data-tolerance="15" class="tolerance-btn" aria-pressed="false">±15 min snap</button>
           </div>
         </div>
 
-        <!-- Computed Time Delta Readout -->
-        <div class="py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/60 dark:border-slate-800/80 w-full">
-          <div class="text-[10px] font-mono uppercase text-slate-400">Clock Shift</div>
-          <div id="deltaSummaryBadge" class="font-mono text-sm font-bold text-sky-600 dark:text-sky-400 mt-0.5">-06:00h</div>
-          <div id="matchedZonesCountBadge" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">1 offset matched</div>
+        <div class="delta-readout">
+          <span class="field-label">Clock shift</span>
+          <strong id="deltaSummaryBadge" class="delta-value">+00:00</strong>
+          <span id="matchedZonesCountBadge" class="delta-note">1 offset matched</span>
         </div>
 
-        <!-- Swap Anchor & Target Button -->
-        <button id="swapCitiesBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/90 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 transition-colors" title="Swap Known City and Target City / Time">
-          <svg class="w-3.5 h-3.5 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+        <button id="swapCitiesBtn" type="button" class="btn btn-block" title="Swap anchor and target cities or times">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 7h12m0 0-4-4m4 4-4 4m4 6H4m0 0 4 4m-4-4 4-4" />
           </svg>
-          <span>Swap Sides</span>
+          <span>Swap sides</span>
         </button>
       </div>
 
-      <!-- Card 2: Unknown / Target City & Time (Searchable City OR Reverse Time Input) -->
-      <div class="lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm flex flex-col justify-between relative">
-        <div class="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none">
-          <div class="h-1 w-full bg-gradient-to-r from-amber-500 via-orange-500 to-sky-500"></div>
-        </div>
-
-        <div>
-          <!-- Card Header -->
-          <div class="flex items-center justify-between gap-2 mb-4 min-h-[28px]">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-4 ring-amber-500/20"></span>
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">2. Unknown or Target City &amp; Time</h2>
-            </div>
-
-            <div class="flex items-center gap-1.5">
-              <button id="clearUnknownCityBtn" type="button" class="hidden px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition-colors" title="Unlock city and return to Mystery Time Finder mode">
-                ✕ Clear City
-              </button>
-              <span id="unknownModeBadge" class="inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                Mystery Clock
-              </span>
-            </div>
-          </div>
-
-          <!-- Searchable Unknown / Target City Selector -->
-          <div class="mb-3 relative" id="unknownCityDropdownWrapper">
-            <div class="flex items-center justify-between mb-1.5">
-              <label for="unknownCityTrigger" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Search Target City <span class="text-slate-400 font-normal">(or leave as Mystery to match by clock)</span></label>
-              <div class="flex items-center gap-2">
-                <button type="button" data-shift="-360" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift -6 hours">-6h</button>
-                <button type="button" data-shift="-30" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift -30 mins (India)">-30m</button>
-                <button type="button" data-shift="180" class="preset-shift-btn text-[10px] font-mono text-slate-400 hover:text-amber-500 transition-colors" title="Shift +3 hours">+3h</button>
-              </div>
-            </div>
-
-            <button id="unknownCityTrigger" type="button" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100/80 dark:bg-slate-950/80 dark:hover:bg-slate-950 border border-slate-200 dark:border-slate-800 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/40">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span id="unknownCityFlag" class="text-lg leading-none select-none">🕵️</span>
-                <div class="truncate">
-                  <div class="text-sm font-semibold text-slate-900 dark:text-white truncate" id="unknownCityLabel">Any Unknown City (Match by Clock Time)</div>
-                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate" id="unknownCitySublabel">Enter local time below or click to search 450+ cities</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-              </svg>
+      <!-- Target side -->
+      <div class="console-side">
+        <div class="side-head">
+          <h2 class="side-title"><span class="role-dot is-target"></span>Target city and time</h2>
+          <div class="side-tools">
+            <button id="clearUnknownCityBtn" type="button" class="btn btn-xs btn-danger-soft hidden" title="Unlock city and return to mystery clock mode">
+              Clear city
             </button>
-
-            <!-- Unknown / Target City Dropdown Menu -->
-            <div id="unknownCityMenu" class="hidden absolute left-0 right-0 mt-1.5 z-40 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
-              <div class="p-2 border-b border-slate-100 dark:border-slate-800">
-                <div class="relative">
-                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-                  </svg>
-                  <input id="unknownCitySearchInput" type="text" placeholder="Search city, country, IANA zone, or UTC offset..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500" autocomplete="off" />
-                </div>
-              </div>
-              <div id="unknownCityList" class="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60"></div>
-            </div>
+            <span id="unknownModeBadge" class="mode-tag">Mystery clock</span>
           </div>
         </div>
 
-        <!-- 12-Hour Time Picker for Unknown City -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="unknownClockPrompt">What time is it there? (12-Hour)</span>
-            <div class="flex items-center gap-2">
-              <button id="matchKnownTimeBtn" type="button" class="text-[11px] text-sky-500 hover:text-sky-400 font-medium transition-colors">
-                Match Anchor Clock
-              </button>
-              <span id="unknown24hPreview" class="text-[11px] font-mono text-slate-400 dark:text-slate-500">09:43 (24h)</span>
+        <div class="city-dropdown" id="unknownCityDropdownWrapper">
+          <div class="field-label-row">
+            <label for="unknownCityTrigger" class="field-label">Target city or search by clock</label>
+            <div class="preset-shifts" aria-label="Quick time shifts">
+              <button type="button" data-shift="-360" class="preset-shift-btn" title="Shift anchor time by -6 hours">-6h</button>
+              <button type="button" data-shift="-30" class="preset-shift-btn" title="Shift anchor time by -30 minutes">-30m</button>
+              <button type="button" data-shift="180" class="preset-shift-btn" title="Shift anchor time by +3 hours">+3h</button>
             </div>
           </div>
-
-          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950/90 p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800">
-            <!-- Hour Box -->
-            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
-              <button type="button" data-step="unknown-hour-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Hour">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="text-center">
-                <input id="unknownHourInput" type="number" min="1" max="12" value="9" aria-label="Unknown city hour" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-amber-500" />
-                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">HR</div>
-              </div>
-              <button type="button" data-step="unknown-hour-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Hour">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
-              </button>
-            </div>
-
-            <span class="font-mono text-2xl font-bold text-slate-400 dark:text-slate-600 select-none">:</span>
-
-            <!-- Minute Box -->
-            <div class="flex-1 flex items-center justify-between bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 px-2 py-1">
-              <button type="button" data-step="unknown-min-down" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Previous Minute">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-              </button>
-              <div class="text-center">
-                <input id="unknownMinInput" type="number" min="0" max="59" value="43" aria-label="Unknown city minute" class="w-11 text-center font-mono text-2xl font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:text-amber-500" />
-                <div class="text-[9px] font-mono uppercase tracking-wider text-slate-400 -mt-1">MIN</div>
-              </div>
-              <button type="button" data-step="unknown-min-up" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded transition-colors" title="Next Minute">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
-              </button>
-            </div>
-
-            <!-- AM / PM Segmented Button -->
-            <div class="flex flex-col bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-0.5 shrink-0">
-              <button id="unknownAmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">AM</button>
-              <button id="unknownPmBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-mono font-semibold transition-all">PM</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Direct City-to-City Comparison Telemetry Banner (Visible when a Target City is selected) -->
-    <section id="directComparisonBanner" class="hidden rounded-2xl bg-gradient-to-r from-emerald-500/10 via-sky-500/10 to-amber-500/10 border border-sky-500/30 p-4 sm:p-5 shadow-sm"></section>
-
-    <!-- Interactive Vector World Map Section -->
-    <section class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 shadow-sm overflow-hidden">
-      <!-- Map Header & Layer Controls -->
-      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="flex items-center gap-2">
-            <svg class="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <button id="unknownCityTrigger" type="button" class="city-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="city-trigger-main">
+              <span id="unknownCityFlag" class="city-flag-lg">?</span>
+              <span class="city-trigger-text">
+                <span id="unknownCityLabel" class="city-trigger-name">Any unknown city</span>
+                <span id="unknownCitySublabel" class="city-trigger-sub">Match by clock time or search 450+ cities</span>
+              </span>
+            </span>
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
             </svg>
-            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Interactive Time Zone &amp; City Telemetry Map</h2>
-          </div>
-
-          <!-- Legend Pills -->
-          <div class="hidden md:flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 pl-2 border-l border-slate-200 dark:border-slate-800">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
-              <span id="mapLegendKnown">Anchor (Dhaka)</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
-              <span>Matched Cities</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-3 h-2 rounded-sm bg-sky-500/25 border border-sky-400/50 inline-block"></span>
-              <span>Matched Offset Band</span>
-            </span>
-          </div>
-        </div>
-
-        <!-- Map Toolbar Buttons -->
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button id="toggleSolarBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 transition-colors" title="Toggle Solar Day/Night Terminator">
-            ☀ Solar Terminator
-          </button>
-          <button id="toggleArcsBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 transition-colors" title="Toggle Geodesic Connection Arcs">
-            ⌒ Geodesic Arcs
-          </button>
-          <button id="toggleProjectionBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors" title="Switch Map Projection">
-            Projection: <span id="projectionLabel" class="font-mono">Natural Earth</span>
           </button>
 
-          <!-- Zoom Controls -->
-          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 ml-1">
-            <button id="zoomInBtn" type="button" class="px-2 py-0.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Zoom In">+</button>
-            <button id="zoomOutBtn" type="button" class="px-2 py-0.5 text-xs font-mono font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Zoom Out">−</button>
-            <button id="zoomResetBtn" type="button" class="px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 rounded transition-colors" title="Reset Map Zoom">Reset</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Map Canvas Container -->
-      <div id="mapContainer" class="relative w-full aspect-[16/8] min-h-[280px] max-h-[480px] bg-slate-100 dark:bg-[#070d19] overflow-hidden select-none cursor-grab active:cursor-grabbing">
-        <svg id="worldMapSvg" class="w-full h-full block"></svg>
-
-        <!-- Floating Map Tooltip -->
-        <div id="mapTooltip" class="hidden pointer-events-none absolute z-20 max-w-xs rounded-xl bg-slate-900/95 text-white border border-slate-700/90 px-3.5 py-2.5 shadow-xl glass-panel text-xs transition-opacity duration-150">
-          <!-- Populated dynamically on pin hover/click -->
-        </div>
-
-        <!-- Bottom-Left Live Telemetry Status Bar -->
-        <div class="absolute bottom-3 left-3 z-10 pointer-events-none flex flex-wrap items-center gap-2">
-          <div class="px-2.5 py-1 rounded-lg bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-800/90 glass-panel text-[11px] font-mono text-slate-600 dark:text-slate-300 shadow-sm">
-            UTC Reference: <span id="utcClockReadout" class="font-semibold text-sky-600 dark:text-sky-400">09:43 UTC</span>
-          </div>
-          <div id="focusedCityReadout" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 glass-panel text-[11px] font-mono text-amber-700 dark:text-amber-300 shadow-sm"></div>
-        </div>
-      </div>
-
-      <!-- Interactive Longitudinal Offset Band Slider Bar -->
-      <div class="px-4 sm:px-6 py-4 bg-slate-50/90 dark:bg-slate-950/80 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
-        <!-- Top Info Row -->
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-            <span class="text-xs font-semibold text-slate-800 dark:text-slate-200">Offset Band Scrubber</span>
-            <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:inline">— Slide left (West) or right (East) to sweep across longitudinal time zones</span>
-          </div>
-
-          <!-- Active Band Live Readout Pill -->
-          <div class="flex flex-wrap items-center gap-2">
-            <div id="sliderBandReadout" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-200 shadow-sm">
-              Band: <span class="font-bold text-sky-600 dark:text-sky-400">UTC+00:00</span> · <span class="font-bold text-amber-500">09:43 AM</span> · <span class="text-slate-500 dark:text-slate-400">-6h from Dhaka</span>
+          <div id="unknownCityMenu" class="menu hidden">
+            <div class="menu-search">
+              <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="unknownCitySearchInput" type="text" placeholder="Search city, country, zone, or UTC offset" autocomplete="off" />
             </div>
-            <button id="snapSliderToAnchorBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 transition-colors" title="Snap offset band to Anchor City time zone">
-              Anchor (<span id="sliderAnchorOffsetText">UTC+06:00</span>)
-            </button>
+            <div id="unknownCityList" class="menu-list" role="listbox"></div>
           </div>
         </div>
 
-        <!-- Middle Slider Controls Row -->
-        <div class="flex items-center gap-2 sm:gap-3">
-          <!-- Left Nudge Buttons (West) -->
-          <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0.5 shrink-0 shadow-sm">
-            <button type="button" data-slider-step="-60" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-sky-500 transition-colors" title="Shift band 1 hour West (-60m)">
-              −1h
-            </button>
-            <button type="button" data-slider-step="-15" class="px-2 py-1 rounded-lg text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-500 transition-colors" title="Shift band 15 mins West (-15m)">
-              −15m
-            </button>
-          </div>
-
-          <!-- Slider Track + Anchor Marker + Ruler Ticks -->
-          <div class="relative flex-1 pt-2 pb-5">
-            <!-- Anchor City Reference Marker on Track -->
-            <div id="sliderAnchorMarker" class="pointer-events-none absolute top-0 -translate-x-1/2 z-10 flex flex-col items-center transition-all duration-150" style="left: 69.23%;">
-              <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 border border-emerald-500/40 text-[9px] font-mono font-semibold text-emerald-600 dark:text-emerald-300 leading-tight whitespace-nowrap" id="sliderAnchorPinLabel">
-                Dhaka
-              </span>
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-0.5"></span>
-            </div>
-
-            <!-- Range Input (-720 mins = UTC-12:00 to +840 mins = UTC+14:00, step 15 mins) -->
-            <div class="relative flex items-center">
-              <div id="sliderTrackBg" class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden pointer-events-none absolute inset-x-0"></div>
-              <input
-                id="offsetBandSlider"
-                type="range"
-                min="-720"
-                max="840"
-                step="15"
-                value="0"
-                aria-label="Longitudinal UTC offset band slider"
-                class="offset-band-slider relative z-20 w-full"
-              />
-            </div>
-
-            <!-- Clickable UTC Meridian Scale Ticks -->
-            <div class="absolute inset-x-0 bottom-0 h-4 text-[9.5px] font-mono text-slate-400 dark:text-slate-500 select-none">
-              <button type="button" data-slider-jump="-720" style="left: 0%;" class=" absolute -translate-x-0 hover:text-sky-500 transition-colors" title="Jump to UTC-12:00">-12</button>
-              <button type="button" data-slider-jump="-540" style="left: 11.54%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-09:00">-9</button>
-              <button type="button" data-slider-jump="-360" style="left: 23.08%;" class="absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-06:00">-6</button>
-              <button type="button" data-slider-jump="-180" style="left: 34.62%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC-03:00">-3</button>
-              <button type="button" data-slider-jump="0" style="left: 46.15%;" class="absolute -translate-x-1/2 font-semibold text-slate-600 dark:text-slate-300 hover:text-sky-500 transition-colors" title="Jump to UTC+00:00">UTC 0</button>
-              <button type="button" data-slider-jump="180" style="left: 57.69%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+03:00">+3</button>
-              <button type="button" data-slider-jump="360" style="left: 69.23%;" class="absolute -translate-x-1/2 hover:text-emerald-500 transition-colors" title="Jump to UTC+06:00 (Dhaka)">+6</button>
-              <button type="button" data-slider-jump="540" style="left: 80.77%;" class="hidden sm:inline absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+09:00">+9</button>
-              <button type="button" data-slider-jump="720" style="left: 92.31%;" class="absolute -translate-x-1/2 hover:text-sky-500 transition-colors" title="Jump to UTC+12:00">+12</button>
-              <button type="button" data-slider-jump="840" style="left: 100%;" class="absolute -translate-x-full hover:text-sky-500 transition-colors" title="Jump to UTC+14:00">+14</button>
+        <div>
+          <div class="clock-meta">
+            <span id="unknownClockPrompt" class="field-label">What time is it there? (12-hour)</span>
+            <div class="preset-shifts">
+              <button id="matchKnownTimeBtn" type="button" class="preset-shift-btn" title="Set target clock equal to anchor clock">Match anchor</button>
+              <span id="unknown24hPreview" class="field-meta">09:43 (24h)</span>
             </div>
           </div>
-
-          <!-- Right Nudge Buttons (East) -->
-          <div class="inline-flex items-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-0.5 shrink-0 shadow-sm">
-            <button type="button" data-slider-step="15" class="px-2 py-1 rounded-lg text-[11px] font-mono font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-amber-500 transition-colors" title="Shift band 15 mins East (+15m)">
-              +15m
-            </button>
-            <button type="button" data-slider-step="60" class="px-2 py-1 rounded-lg text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-sky-500 transition-colors" title="Shift band 1 hour East (+60m)">
-              +1h
-            </button>
+          <div class="clock-row">
+            <div class="clock-field">
+              <button type="button" data-step="unknown-hour-down" class="step-btn" title="Previous hour" aria-label="Previous hour">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <div class="clock-value">
+                <input id="unknownHourInput" type="number" min="1" max="12" value="9" aria-label="Target city hour" />
+                <span class="clock-unit">Hr</span>
+              </div>
+              <button type="button" data-step="unknown-hour-up" class="step-btn" title="Next hour" aria-label="Next hour">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+            <span class="clock-colon" aria-hidden="true">:</span>
+            <div class="clock-field">
+              <button type="button" data-step="unknown-min-down" class="step-btn" title="Previous minute" aria-label="Previous minute">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+              </button>
+              <div class="clock-value">
+                <input id="unknownMinInput" type="number" min="0" max="59" value="43" aria-label="Target city minute" />
+                <span class="clock-unit">Min</span>
+              </div>
+              <button type="button" data-step="unknown-min-up" class="step-btn" title="Next minute" aria-label="Next minute">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </div>
+            <div class="period-toggle" role="group" aria-label="Target AM or PM">
+              <button id="unknownAmBtn" type="button" class="period-btn" aria-pressed="true">AM</button>
+              <button id="unknownPmBtn" type="button" class="period-btn" aria-pressed="false">PM</button>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Matched Results Section Header & Filter Bar -->
-    <section class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <span>Possible Cities &amp; Matching Time Zones</span>
-            <span id="totalCitiesBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">0 cities</span>
-          </h2>
-          <p id="resultsSubtitle" class="text-xs text-slate-500 dark:text-slate-400">
-            Showing all cities and IANA regions matching your entered clock times. Click any city to focus on map or copy.
-          </p>
+    <!-- Direct city comparison -->
+    <section id="directComparisonBanner" class="compare-banner hidden" aria-live="polite"></section>
+
+    <!-- Map panel -->
+    <section class="map-panel" aria-label="World map">
+      <div class="map-head">
+        <div class="map-title-group">
+          <h2>Time-zone and city map</h2>
+          <ul class="map-legend">
+            <li><span class="legend-dot anchor"></span><span id="mapLegendKnown">Anchor (Dhaka)</span></li>
+            <li><span class="legend-dot target"></span><span>Matched cities</span></li>
+            <li><span class="legend-band"></span><span>Matched offset band</span></li>
+          </ul>
         </div>
 
-        <!-- Filter within matched cities -->
-        <div class="relative w-full sm:w-64">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z" />
-          </svg>
-          <input id="filterMatchedInput" type="text" placeholder="Filter matched cities or countries..." class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/40" />
+        <div class="map-tools">
+          <button id="toggleSolarBtn" type="button" class="toggle-btn" aria-pressed="true" title="Toggle solar day and night terminator">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 3v2m0 14v2M5.6 5.6l1.4 1.4m10 10 1.4 1.4M3 12h2m14 0h2M5.6 18.4 7 17m10-10 1.4-1.4" />
+            </svg>
+            Solar terminator
+          </button>
+          <button id="toggleArcsBtn" type="button" class="toggle-btn" aria-pressed="true" title="Toggle geodesic connection arcs">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 18C7 7 17 7 21 18" />
+              <circle cx="3" cy="18" r="1.4" fill="currentColor" stroke="none" />
+              <circle cx="21" cy="18" r="1.4" fill="currentColor" stroke="none" />
+            </svg>
+            Geodesic arcs
+          </button>
+          <button id="toggleProjectionBtn" type="button" class="toggle-btn" title="Switch map projection">
+            Projection: <span id="projectionLabel" class="mono">Natural Earth</span>
+          </button>
+
+          <div class="zoom-group" role="group" aria-label="Map zoom">
+            <button id="zoomInBtn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+            <button id="zoomOutBtn" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+            <button id="zoomResetBtn" type="button" title="Reset map zoom">Reset</button>
+          </div>
         </div>
       </div>
 
-      <!-- Dynamic Matched Offset Cards Container -->
-      <div id="resultsContainer" class="space-y-4"></div>
+      <div id="mapContainer" class="map-canvas">
+        <svg id="worldMapSvg" role="img" aria-label="World map showing matching time zones"></svg>
+
+        <div id="mapTooltip" class="map-tooltip hidden"></div>
+
+        <div class="map-readouts">
+          <div class="readout-chip">UTC reference <span id="utcClockReadout" class="readout-strong">09:43 UTC</span></div>
+          <div id="focusedCityReadout" class="readout-chip is-signal hidden"></div>
+        </div>
+      </div>
+
+      <div class="scrubber">
+        <div class="scrubber-head">
+          <div class="scrubber-title">
+            <span class="role-dot is-signal"></span>
+            <span>Offset band scrubber</span>
+            <span class="scrubber-hint">Slide west or east to sweep UTC offsets</span>
+          </div>
+          <div class="scrubber-tools">
+            <div id="sliderBandReadout" class="band-readout">
+              Band: <span class="b-offset">UTC+00:00</span> · <span class="b-time">09:43 AM</span> · <span>6 hrs behind Dhaka</span>
+            </div>
+            <button id="snapSliderToAnchorBtn" type="button" class="btn btn-xs btn-anchor-soft" title="Snap the offset band to the anchor city time zone">
+              Anchor (<span id="sliderAnchorOffsetText" class="mono">UTC+06:00</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="scrubber-row">
+          <div class="nudge-group" role="group" aria-label="Shift band west">
+            <button type="button" data-slider-step="-60" title="Shift band 1 hour west">-1h</button>
+            <button type="button" data-slider-step="-15" title="Shift band 15 minutes west">-15m</button>
+          </div>
+
+          <div class="slider-shell">
+            <div id="sliderAnchorMarker" class="anchor-marker" style="left: 69.23%;">
+              <span id="sliderAnchorPinLabel" class="anchor-pin-label">Dhaka</span>
+              <span class="anchor-pin-dot"></span>
+            </div>
+
+            <div class="slider-track-wrap">
+              <div id="sliderTrackBg" class="slider-track">
+                <div id="sliderRangeFill" class="slider-range-fill"></div>
+              </div>
+              <input id="offsetBandSlider" type="range" min="-720" max="840" step="15" value="0" aria-label="Longitudinal UTC offset band slider" class="offset-band-slider" />
+            </div>
+
+            <div class="slider-ticks">
+              <button type="button" data-slider-jump="-720" style="left: 0%;" class="tick-start" title="Jump to UTC-12:00">-12</button>
+              <button type="button" data-slider-jump="-540" style="left: 11.54%;" class="tick-mid sm-inline" title="Jump to UTC-09:00">-9</button>
+              <button type="button" data-slider-jump="-360" style="left: 23.08%;" class="tick-mid" title="Jump to UTC-06:00">-6</button>
+              <button type="button" data-slider-jump="-180" style="left: 34.62%;" class="tick-mid sm-inline" title="Jump to UTC-03:00">-3</button>
+              <button type="button" data-slider-jump="0" style="left: 46.15%;" class="tick-mid tick-utc" title="Jump to UTC+00:00">UTC 0</button>
+              <button type="button" data-slider-jump="180" style="left: 57.69%;" class="tick-mid sm-inline" title="Jump to UTC+03:00">+3</button>
+              <button type="button" data-slider-jump="360" style="left: 69.23%;" class="tick-mid" title="Jump to UTC+06:00">+6</button>
+              <button type="button" data-slider-jump="540" style="left: 80.77%;" class="tick-mid sm-inline" title="Jump to UTC+09:00">+9</button>
+              <button type="button" data-slider-jump="720" style="left: 92.31%;" class="tick-mid" title="Jump to UTC+12:00">+12</button>
+              <button type="button" data-slider-jump="840" style="left: 100%;" class="tick-end" title="Jump to UTC+14:00">+14</button>
+            </div>
+          </div>
+
+          <div class="nudge-group" role="group" aria-label="Shift band east">
+            <button type="button" data-slider-step="15" title="Shift band 15 minutes east">+15m</button>
+            <button type="button" data-slider-step="60" title="Shift band 1 hour east">+1h</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Matched results -->
+    <section class="results" aria-labelledby="resultsHeading">
+      <div class="results-head">
+        <div>
+          <h2 id="resultsHeading">Possible cities and time zones <span id="totalCitiesBadge" class="count-badge">0 cities</span></h2>
+          <p id="resultsSubtitle">Matching cities and IANA zones for your clock readings. Click a city to focus it on the map, lock it as the target, or copy its time.</p>
+        </div>
+
+        <div class="search-field">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input id="filterMatchedInput" type="text" class="search-input" placeholder="Filter matched cities or countries" aria-label="Filter matched cities" />
+        </div>
+      </div>
+
+      <div id="resultsContainer" class="results-ledger"></div>
     </section>
 
   </main>
 
-  <!-- Toast Notification Banner -->
-  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-    <div class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xl border border-slate-700 dark:border-slate-200 text-xs font-medium">
-      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+  <div id="toastBanner" class="toast-wrap">
+    <div class="toast">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 13 4 4L19 7" />
       </svg>
       <span id="toastText">Copied to clipboard</span>
     </div>
@@ -1439,16 +2762,6 @@
           .attr('viewBox', `0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`)
           .attr('preserveAspectRatio', 'xMidYMid meet');
 
-        const defs = mapSvg.append('defs');
-
-        const bandGrad = defs.append('linearGradient')
-          .attr('id', 'offsetBandGradient')
-          .attr('x1', '0%').attr('y1', '0%')
-          .attr('x2', '0%').attr('y2', '100%');
-        bandGrad.append('stop').attr('offset', '0%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.05);
-        bandGrad.append('stop').attr('offset', '50%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.24);
-        bandGrad.append('stop').attr('offset', '100%').attr('stop-color', '#38bdf8').attr('stop-opacity', 0.05);
-
         mapRootGroup = mapSvg.append('g').attr('class', 'map-root');
 
         oceanLayer = mapRootGroup.append('g').attr('class', 'layer-ocean');
@@ -1495,24 +2808,19 @@
         if (!mapSvg) return;
         const projection = getMapProjection();
         const pathGen = d3.geoPath().projection(projection);
-        const isDark = document.documentElement.classList.contains('dark');
 
         oceanLayer.selectAll('*').remove();
         oceanLayer.append('path')
           .datum({ type: 'Sphere' })
-          .attr('d', pathGen)
-          .attr('fill', isDark ? '#091122' : '#e2e8f0')
-          .attr('stroke', isDark ? '#1e293b' : '#cbd5e1')
-          .attr('stroke-width', 1);
+          .attr('class', 'map-sphere')
+          .attr('d', pathGen);
 
         graticuleLayer.selectAll('*').remove();
         const graticule = d3.geoGraticule().step([15, 15]);
         graticuleLayer.append('path')
           .datum(graticule())
-          .attr('d', pathGen)
-          .attr('fill', 'none')
-          .attr('stroke', isDark ? 'rgba(148, 163, 184, 0.09)' : 'rgba(71, 85, 105, 0.12)')
-          .attr('stroke-width', 0.6);
+          .attr('class', 'map-graticule')
+          .attr('d', pathGen);
 
         graticuleLayer.append('path')
           .datum({
@@ -1522,11 +2830,8 @@
               [[0, -90], [0, 0], [0, 90]]
             ]
           })
-          .attr('d', pathGen)
-          .attr('fill', 'none')
-          .attr('stroke', isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(14, 116, 144, 0.18)')
-          .attr('stroke-dasharray', '3 3')
-          .attr('stroke-width', 0.8);
+          .attr('class', 'map-axis')
+          .attr('d', pathGen);
 
         landLayer.selectAll('*').remove();
         if (worldGeoJsonData && worldGeoJsonData.features) {
@@ -1534,11 +2839,8 @@
             .data(worldGeoJsonData.features)
             .enter()
             .append('path')
-            .attr('class', 'country')
-            .attr('d', pathGen)
-            .attr('fill', isDark ? '#162238' : '#f8fafc')
-            .attr('stroke', isDark ? '#263859' : '#cbd5e1')
-            .attr('stroke-width', 0.55);
+            .attr('class', 'map-country')
+            .attr('d', pathGen);
         }
       }
 
@@ -1566,7 +2868,6 @@
         if (!mapSvg) return;
         const projection = getMapProjection();
         const pathGen = d3.geoPath().projection(projection);
-        const isDark = document.documentElement.classList.contains('dark');
 
         const knownCity = getSelectedKnownCity();
         const lockedTargetCity = getSelectedUnknownCity();
@@ -1596,10 +2897,8 @@
 
           solarLayer.append('path')
             .datum(nightCircle)
-            .attr('d', pathGen)
-            .attr('fill', isDark ? 'rgba(2, 6, 23, 0.46)' : 'rgba(15, 23, 42, 0.14)')
-            .attr('stroke', isDark ? 'rgba(56, 189, 248, 0.22)' : 'rgba(14, 116, 144, 0.25)')
-            .attr('stroke-width', 0.8);
+            .attr('class', 'map-night')
+            .attr('d', pathGen);
         }
 
         // 2. Longitudinal Offset Bands for Matched Groups (plus active scrubber band)
@@ -1611,10 +2910,8 @@
           const isPrimarySliderBand = state.activeSliderOffset !== null && group.offsetMinutes === state.activeSliderOffset;
           offsetBandLayer.append('path')
             .datum(bandPoly)
-            .attr('d', pathGen)
-            .attr('fill', 'url(#offsetBandGradient)')
-            .attr('stroke', isPrimarySliderBand ? 'rgba(245, 158, 11, 0.8)' : 'rgba(56, 189, 248, 0.45)')
-            .attr('stroke-width', isPrimarySliderBand ? 1.4 : 0.9);
+            .attr('class', isPrimarySliderBand ? 'map-band is-active' : 'map-band')
+            .attr('d', pathGen);
         });
 
         // If user scrubbed to an intermediate 15-min offset with no exact IANA match, still render the band on the map
@@ -1622,11 +2919,8 @@
           const scrubberBandPoly = createLongitudeBandGeoJson(state.activeSliderOffset);
           offsetBandLayer.append('path')
             .datum(scrubberBandPoly)
-            .attr('d', pathGen)
-            .attr('fill', 'url(#offsetBandGradient)')
-            .attr('stroke', 'rgba(245, 158, 11, 0.75)')
-            .attr('stroke-dasharray', '4 2')
-            .attr('stroke-width', 1.25);
+            .attr('class', 'map-band is-scrub')
+            .attr('d', pathGen);
         }
 
         // Gather all matched geo-referenced cities across matched groups
@@ -1664,14 +2958,14 @@
               ]
             };
 
+            const arcClass = ['geodesic-arc', 'map-arc'];
+            if (isPrimaryFocus) arcClass.push('is-focus');
+            else if (state.focusedCityId || lockedTargetCity) arcClass.push('is-dim');
+
             arcsLayer.append('path')
               .datum(lineGeo)
-              .attr('class', 'geodesic-arc')
-              .attr('d', pathGen)
-              .attr('fill', 'none')
-              .attr('stroke', isPrimaryFocus ? '#38bdf8' : 'rgba(245, 158, 11, 0.55)')
-              .attr('stroke-width', isPrimaryFocus ? 2.4 : 1.15)
-              .attr('opacity', (state.focusedCityId || lockedTargetCity) && !isPrimaryFocus ? 0.25 : 0.9);
+              .attr('class', arcClass.join(' '))
+              .attr('d', pathGen);
           });
         }
 
@@ -1683,7 +2977,7 @@
           .data(unmatchedCities)
           .enter()
           .append('circle')
-          .attr('class', 'bg-city cursor-pointer')
+          .attr('class', 'bg-city')
           .attr('cx', d => {
             const p = projection([d.lon, d.lat]);
             return p ? p[0] : -999;
@@ -1693,7 +2987,6 @@
             return p ? p[1] : -999;
           })
           .attr('r', 2.0)
-          .attr('fill', isDark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(100, 116, 139, 0.45)')
           .on('mouseenter', (event, d) => {
             const cTotal = knownMins + (d.offsetMinutes - knownCity.offsetMinutes);
             const cTime = fromMinutesSinceMidnight(cTotal);
@@ -1731,11 +3024,17 @@
           });
         }
 
+        const pinRoleClass = d => {
+          if (d.pinRole === 'known' || d.pinRole === 'both') return 'is-anchor';
+          if (d.pinRole === 'locked-target' || state.focusedCityId === d.id) return 'is-target';
+          return 'is-matched';
+        };
+
         const pinGroups = pinsLayer.selectAll('g.city-pin-group')
           .data(activePins, d => d.id)
           .enter()
           .append('g')
-          .attr('class', 'city-pin-group cursor-pointer')
+          .attr('class', d => `city-pin-group map-pin ${pinRoleClass(d)}`)
           .attr('transform', d => {
             const p = projection([d.lon, d.lat]);
             return p ? `translate(${p[0]}, ${p[1]}) scale(${1 / Math.pow(k, 0.65)})` : 'translate(-999,-999)';
@@ -1755,43 +3054,43 @@
 
         // Animated Pulse Ring
         pinGroups.append('circle')
-          .attr('class', 'pulse-ring')
-          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 9.5 : (state.focusedCityId === d.id ? 9 : 6.2))
-          .attr('fill', d => {
-            if (d.pinRole === 'known' || d.pinRole === 'both') return 'rgba(16, 185, 129, 0.45)';
-            if (d.pinRole === 'locked-target' || state.focusedCityId === d.id) return 'rgba(56, 189, 248, 0.6)';
-            return 'rgba(245, 158, 11, 0.45)';
-          });
+          .attr('class', 'pulse-ring pin-ring')
+          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 9.5 : (state.focusedCityId === d.id ? 9 : 6.2));
 
         // Core Pin Dot
         pinGroups.append('circle')
-          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 5.5 : (state.focusedCityId === d.id ? 5.2 : 4.0))
-          .attr('fill', d => {
-            if (d.pinRole === 'known' || d.pinRole === 'both') return '#10b981';
-            if (d.pinRole === 'locked-target' || state.focusedCityId === d.id) return '#38bdf8';
-            return '#f59e0b';
-          })
-          .attr('stroke', '#0f172a')
-          .attr('stroke-width', 1.4);
+          .attr('class', 'pin-dot')
+          .attr('r', d => (d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target') ? 5.5 : (state.focusedCityId === d.id ? 5.2 : 4.0));
 
-        // City Label on Map for Known City, Locked Target, Focused City, or top 7 matched cities
-        pinGroups.filter((d, i) => d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target' || state.focusedCityId === d.id || i < 7)
+        // City Label on Map: always label anchor, locked target and focused city; label other
+        // matched cities only when their base-projected label does not collide with a placed label
+        const isPrimaryPin = d => d.pinRole === 'known' || d.pinRole === 'both' || d.pinRole === 'locked-target' || state.focusedCityId === d.id;
+        const placedLabels = [];
+        const labeledPinIds = new Set();
+        activePins.forEach(d => {
+          if (!isPrimaryPin(d)) return;
+          const p = projection([d.lon, d.lat]);
+          if (!p) return;
+          placedLabels.push(p);
+          labeledPinIds.add(d.id);
+        });
+        let extraLabelCount = 0;
+        activePins.forEach(d => {
+          if (labeledPinIds.has(d.id) || extraLabelCount >= 7) return;
+          const p = projection([d.lon, d.lat]);
+          if (!p) return;
+          const collides = placedLabels.some(q => Math.abs(q[0] - p[0]) < 46 && Math.abs(q[1] - p[1]) < 13);
+          if (collides) return;
+          placedLabels.push(p);
+          labeledPinIds.add(d.id);
+          extraLabelCount++;
+        });
+
+        pinGroups.filter(d => labeledPinIds.has(d.id))
           .append('text')
-          .attr('y', -8)
+          .attr('class', 'pin-label')
+          .attr('y', (d, i) => isPrimaryPin(d) ? -8 : (i % 2 === 0 ? -8 : 13))
           .attr('text-anchor', 'middle')
-          .attr('fill', d => {
-            if (d.pinRole === 'known' || d.pinRole === 'both') return isDark ? '#6ee7b7' : '#047857';
-            if (d.pinRole === 'locked-target') return isDark ? '#7dd3fc' : '#0369a1';
-            return isDark ? '#fde68a' : '#b45309';
-          })
-          .attr('font-size', '9.5px')
-          .attr('font-weight', '600')
-          .attr('font-family', 'Inter, sans-serif')
-          .attr('paint-order', 'stroke')
-          .attr('stroke', isDark ? '#060a13' : '#ffffff')
-          .attr('stroke-width', '2.8px')
-          .attr('stroke-linecap', 'round')
-          .attr('stroke-linejoin', 'round')
           .text(d => d.name);
       }
 
@@ -1800,30 +3099,26 @@
         const container = document.getElementById('mapContainer');
         if (!tooltip || !container) return;
 
-        const roleBadge = cityData.pinRole === 'known'
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">Anchor City</span>'
+        const roleLabel = cityData.pinRole === 'known'
+          ? 'Anchor city'
           : (cityData.pinRole === 'locked-target'
-            ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-mono">Selected Target</span>'
+            ? 'Selected target'
             : (cityData.isUnmatchedPreview
-              ? '<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px] font-mono">Click to select city</span>'
-              : `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-mono">${cityData.dayLabel}</span>`));
-
-        const dstBadge = cityData.isDstActive
-          ? '<span class="ml-1 px-1 py-0.2 rounded bg-sky-500/20 text-sky-300 text-[9px] font-mono">DST</span>'
-          : '';
+              ? 'Click to select'
+              : cityData.dayLabel));
 
         tooltip.innerHTML = `
-          <div class="flex items-center justify-between gap-3 mb-1">
-            <div class="font-semibold text-white flex items-center gap-1.5">
+          <div class="tt-head">
+            <div class="tt-name">
               <span>${cityData.flag || '🌍'}</span>
               <span>${escapeHtml(cityData.name)}</span>
             </div>
-            ${roleBadge}
+            <span class="tt-role">${escapeHtml(roleLabel)}</span>
           </div>
-          <div class="text-[11px] text-slate-300 mb-1.5">${escapeHtml(cityData.country)} · <span class="font-mono text-slate-400">${escapeHtml(cityData.tz)}</span></div>
-          <div class="flex items-center justify-between gap-3 pt-1.5 border-t border-slate-700/80 font-mono">
-            <span class="text-sm font-bold text-amber-400">${cityData.exactTimeFormatted}</span>
-            <span class="text-[11px] text-sky-300">${cityData.offsetFormatted}${dstBadge}</span>
+          <div class="tt-sub">${escapeHtml(cityData.country)} · <span class="mono">${escapeHtml(cityData.tz)}</span></div>
+          <div class="tt-foot">
+            <span class="tt-time">${cityData.exactTimeFormatted}</span>
+            <span class="tt-offset">${cityData.offsetFormatted}${cityData.isDstActive ? ' · DST' : ''}</span>
           </div>
         `;
 
@@ -1925,7 +3220,7 @@
       function syncSliderUI() {
         const sliderEl = document.getElementById('offsetBandSlider');
         const readoutEl = document.getElementById('sliderBandReadout');
-        const trackBgEl = document.getElementById('sliderTrackBg');
+        const rangeFillEl = document.getElementById('sliderRangeFill');
         const anchorMarkerEl = document.getElementById('sliderAnchorMarker');
         const anchorPinLabelEl = document.getElementById('sliderAnchorPinLabel');
         const anchorOffsetTextEl = document.getElementById('sliderAnchorOffsetText');
@@ -1972,13 +3267,12 @@
           anchorOffsetTextEl.textContent = knownCity.offsetFormatted;
         }
 
-        // Highlight track span between Anchor City offset and Active Band offset
-        if (trackBgEl) {
-          const isDark = document.documentElement.classList.contains('dark');
-          const baseTrack = isDark ? '#1e293b' : '#e2e8f0';
+        // Highlight the span between anchor offset and active band offset
+        if (rangeFillEl) {
           const startPct = Math.min(anchorPct, activePct);
           const endPct = Math.max(anchorPct, activePct);
-          trackBgEl.style.background = `linear-gradient(to right, ${baseTrack} 0%, ${baseTrack} ${startPct}%, rgba(56, 189, 248, 0.55) ${startPct}%, rgba(245, 158, 11, 0.75) ${endPct}%, ${baseTrack} ${endPct}%, ${baseTrack} 100%)`;
+          rangeFillEl.style.left = `${startPct.toFixed(2)}%`;
+          rangeFillEl.style.width = `${(endPct - startPct).toFixed(2)}%`;
         }
 
         // Update live telemetry readout pill
@@ -1991,10 +3285,10 @@
           const cityCount = matchingGroup ? matchingGroup.cities.length : ENRICHED_CITIES.filter(c => c.offsetMinutes === activeOffset).length;
 
           readoutEl.innerHTML = `
-            Band: <span class="font-bold text-sky-600 dark:text-sky-400">${bandFormatted}</span>
-            · <span class="font-bold text-amber-500">${bandTimeObj.formatted12}</span>
-            · <span class="text-slate-500 dark:text-slate-400">${escapeHtml(formatRelativeDifference(deltaFromKnown, knownCity.name))}</span>
-            · <span class="text-emerald-600 dark:text-emerald-400 font-semibold">${cityCount} ${cityCount === 1 ? 'city' : 'cities'}</span>
+            Band: <span class="b-offset">${bandFormatted}</span>
+            · <span class="b-time">${bandTimeObj.formatted12}</span>
+            · <span>${escapeHtml(formatRelativeDifference(deltaFromKnown, knownCity.name))}</span>
+            · <span class="b-count">${cityCount} ${cityCount === 1 ? 'city' : 'cities'}</span>
           `;
         }
       }
@@ -2018,24 +3312,22 @@
         }).slice(0, 120);
 
         if (filtered.length === 0) {
-          listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No cities or time zones match "${escapeHtml(searchQuery)}"</div>`;
+          listEl.innerHTML = `<div class="menu-empty">No cities or zones match "${escapeHtml(searchQuery)}"</div>`;
           return;
         }
 
         listEl.innerHTML = filtered.map(c => {
           const isSelected = c.id === state.knownCityId;
           return `
-            <button type="button" data-select-known="${c.id}" class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors ${isSelected ? 'bg-emerald-500/10 dark:bg-emerald-500/15' : ''}">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-base">${c.flag}</span>
-                <div class="truncate">
-                  <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}, <span class="font-normal text-slate-500 dark:text-slate-400">${escapeHtml(c.country)}</span></div>
-                  <div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.tz)}</div>
-                </div>
-              </div>
-              <span class="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 shrink-0">
-                ${c.offsetFormatted}
+            <button type="button" data-select-known="${c.id}" class="menu-item ${isSelected ? 'is-selected' : ''}" role="option" aria-selected="${isSelected}">
+              <span class="menu-item-main">
+                <span class="menu-flag">${c.flag}</span>
+                <span class="menu-item-text">
+                  <span class="menu-item-name">${escapeHtml(c.name)} <span class="menu-item-country">${escapeHtml(c.country)}</span></span>
+                  <span class="menu-item-tz">${escapeHtml(c.tz)}</span>
+                </span>
               </span>
+              <span class="offset-chip">${c.offsetFormatted}</span>
             </button>
           `;
         }).join('');
@@ -2063,20 +3355,25 @@
         }).slice(0, 120);
 
         const mysteryOptionHtml = `
-          <button type="button" data-select-unknown="" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left bg-amber-500/5 hover:bg-amber-500/15 transition-colors border-b border-slate-100 dark:border-slate-800">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="text-base">🕵️</span>
-              <div class="truncate">
-                <div class="text-xs font-semibold text-amber-600 dark:text-amber-400">Any Unknown City (Match by Clock Time)</div>
-                <div class="text-[10px] text-slate-500 dark:text-slate-400">Reverse-lookup possible cities from the 12-hour clock input</div>
-              </div>
-            </div>
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">Mystery Mode</span>
+          <button type="button" data-select-unknown="" class="menu-item menu-item-special" role="option" aria-selected="${!state.unknownCityId}">
+            <span class="menu-item-main">
+              <span class="menu-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 16.8v.2" />
+                </svg>
+              </span>
+              <span class="menu-item-text">
+                <span class="menu-item-name">Any unknown city</span>
+                <span class="menu-item-tz">Match by clock time instead</span>
+              </span>
+            </span>
+            <span class="mode-tag">Mystery</span>
           </button>
         `;
 
         if (filtered.length === 0) {
-          listEl.innerHTML = mysteryOptionHtml + `<div class="p-4 text-center text-xs text-slate-400">No cities or time zones match "${escapeHtml(searchQuery)}"</div>`;
+          listEl.innerHTML = mysteryOptionHtml + `<div class="menu-empty">No cities or zones match "${escapeHtml(searchQuery)}"</div>`;
           return;
         }
 
@@ -2085,18 +3382,18 @@
           const cTotalMins = knownMins + (c.offsetMinutes - knownCity.offsetMinutes);
           const cTime = fromMinutesSinceMidnight(cTotalMins);
           return `
-            <button type="button" data-select-unknown="${c.id}" class="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors ${isSelected ? 'bg-amber-500/10 dark:bg-amber-500/15' : ''}">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="text-base">${c.flag}</span>
-                <div class="truncate">
-                  <div class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(c.name)}, <span class="font-normal text-slate-500 dark:text-slate-400">${escapeHtml(c.country)}</span></div>
-                  <div class="text-[10px] font-mono text-slate-400">${escapeHtml(c.tz)} · ${c.offsetFormatted}</div>
-                </div>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-xs font-mono font-bold text-amber-600 dark:text-amber-400">${cTime.formatted12}</div>
-                <div class="text-[10px] font-mono text-slate-400">${cTime.formatted24}</div>
-              </div>
+            <button type="button" data-select-unknown="${c.id}" class="menu-item ${isSelected ? 'is-selected-target' : ''}" role="option" aria-selected="${isSelected}">
+              <span class="menu-item-main">
+                <span class="menu-flag">${c.flag}</span>
+                <span class="menu-item-text">
+                  <span class="menu-item-name">${escapeHtml(c.name)} <span class="menu-item-country">${escapeHtml(c.country)}</span></span>
+                  <span class="menu-item-tz">${escapeHtml(c.tz)} · ${c.offsetFormatted}</span>
+                </span>
+              </span>
+              <span class="menu-item-time">
+                <span class="menu-time-12">${cTime.formatted12}</span>
+                <span class="menu-time-24">${cTime.formatted24}</span>
+              </span>
             </button>
           `;
         }).join('');
@@ -2129,43 +3426,42 @@
 
         const distance = computeGreatCircleDistance(knownCity, targetCity);
         const distanceHtml = distance
-          ? `<span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-xs font-mono text-slate-700 dark:text-slate-300">
-               ✈ Distance: <strong>${distance.km.toLocaleString()} km</strong> (${distance.miles.toLocaleString()} mi)
-             </span>`
+          ? `<span class="tag">Distance ${distance.km.toLocaleString()} km · ${distance.miles.toLocaleString()} mi</span>`
           : '';
 
         banner.classList.remove('hidden');
         banner.innerHTML = `
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-3">
-              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30">
-                <span class="text-lg">${knownCity.flag}</span>
+          <div class="compare-grid">
+            <div class="compare-route">
+              <div class="city-chip is-anchor">
+                <span class="chip-flag">${knownCity.flag}</span>
                 <div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(knownCity.name)}</div>
-                  <div class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">${knownTimeObj.formatted12} (${knownCity.offsetFormatted})</div>
+                  <div class="city-chip-name">${escapeHtml(knownCity.name)}</div>
+                  <div class="city-chip-time">${knownTimeObj.formatted12} · ${knownCity.offsetFormatted}</div>
                 </div>
               </div>
 
-              <div class="font-mono text-xs font-bold text-sky-600 dark:text-sky-400 px-2">
-                ⟶ ${formatRelativeDifference(deltaMinutes, knownCity.name)} ⟶
+              <div class="compare-arrow">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 12h16m0 0-5-5m5 5-5 5" />
+                </svg>
+                <span>${escapeHtml(formatRelativeDifference(deltaMinutes, knownCity.name))}</span>
               </div>
 
-              <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30">
-                <span class="text-lg">${targetCity.flag}</span>
+              <div class="city-chip is-target">
+                <span class="chip-flag">${targetCity.flag}</span>
                 <div>
-                  <div class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(targetCity.name)}, ${escapeHtml(targetCity.country)}</div>
-                  <div class="text-[11px] font-mono text-amber-600 dark:text-amber-400">${targetTimeObj.formatted12} (${targetCity.offsetFormatted})</div>
+                  <div class="city-chip-name">${escapeHtml(targetCity.name)}, ${escapeHtml(targetCity.country)}</div>
+                  <div class="city-chip-time">${targetTimeObj.formatted12} · ${targetCity.offsetFormatted}</div>
                 </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 text-xs font-mono text-sky-600 dark:text-sky-400">
-                ${dayLabel}
-              </span>
+            <div class="compare-meta">
+              <span class="tag">${dayLabel}</span>
               ${distanceHtml}
-              <button type="button" data-copy-city="${escapeHtml(knownCity.name)} (${knownTimeObj.formatted12}) ↔ ${escapeHtml(targetCity.name)} (${targetTimeObj.formatted12}, ${targetCity.offsetFormatted})" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition-colors">
-                Copy Comparison
+              <button type="button" data-copy-city="${escapeHtml(knownCity.name)} (${knownTimeObj.formatted12}) ↔ ${escapeHtml(targetCity.name)} (${targetTimeObj.formatted12}, ${targetCity.offsetFormatted})" class="btn btn-invert btn-xs">
+                Copy comparison
               </button>
             </div>
           </div>
@@ -2190,12 +3486,9 @@
 
           if (isBothAwake) overlapHoursCount++;
 
-          let barColorClass = 'bg-slate-200 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500';
-          if (isBothWork) {
-            barColorClass = 'bg-emerald-500/25 dark:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300 border-y border-emerald-500/40';
-          } else if (isBothAwake) {
-            barColorClass = 'bg-sky-500/20 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300';
-          }
+          let cellClass = 'overlap-cell';
+          if (isBothWork) cellClass += ' is-work';
+          else if (isBothAwake) cellClass += ' is-social';
 
           const formatShort12 = (h) => {
             const p = h >= 12 ? 'p' : 'a';
@@ -2204,30 +3497,24 @@
           };
 
           cellsHtml += `
-            <div class="flex-1 min-w-[26px] py-1 px-0.5 rounded text-center font-mono text-[9.5px] leading-tight transition-colors ${barColorClass}" title="${knownCity.name}: ${formatShort12(knownHour)} ↔ Target: ${formatShort12(targetHour)}">
-              <div class="font-semibold">${formatShort12(targetHour)}</div>
-              <div class="opacity-65 text-[8.5px]">${formatShort12(knownHour)}</div>
+            <div class="${cellClass}" title="${escapeHtml(knownCity.name)}: ${formatShort12(knownHour)} — target: ${formatShort12(targetHour)}">
+              <span class="oc-target">${formatShort12(targetHour)}</span>
+              <span class="oc-known">${formatShort12(knownHour)}</span>
             </div>
           `;
         }
 
         return `
-          <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/80">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                <span>24-Hour Schedule Overlap (Top: Matched Zone · Bottom: ${escapeHtml(knownCity.name)})</span>
-              </div>
-              <div class="flex items-center gap-3 text-[10px] font-mono">
-                <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <span class="w-2 h-2 rounded-sm bg-emerald-500/60"></span> Work Overlap (9a–6p)
-                </span>
-                <span class="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400">
-                  <span class="w-2 h-2 rounded-sm bg-sky-500/50"></span> Social Overlap (${overlapHoursCount}h)
-                </span>
+          <div class="overlap">
+            <div class="overlap-head">
+              <span class="overlap-title">24-hour schedule overlap · top: matched zone, bottom: ${escapeHtml(knownCity.name)}</span>
+              <div class="overlap-legend">
+                <span><span class="swatch work"></span>Work overlap 9–18</span>
+                <span><span class="swatch social"></span>Awake overlap ${overlapHoursCount}h</span>
               </div>
             </div>
-            <div class="flex items-center gap-0.5 overflow-x-auto pb-1">
-              ${cellsHtml}
+            <div class="overlap-scroll">
+              <div class="overlap-track">${cellsHtml}</div>
             </div>
           </div>
         `;
@@ -2268,22 +3555,25 @@
         const modeBadge = document.getElementById('unknownModeBadge');
         const promptEl = document.getElementById('unknownClockPrompt');
 
+        const targetFlagEl = document.getElementById('unknownCityFlag');
         if (targetCity) {
-          document.getElementById('unknownCityFlag').textContent = targetCity.flag;
+          targetFlagEl.textContent = targetCity.flag;
+          targetFlagEl.classList.remove('is-mystery');
           document.getElementById('unknownCityLabel').textContent = `${targetCity.name}, ${targetCity.country}`;
           document.getElementById('unknownCitySublabel').textContent = `${targetCity.tz} · ${targetCity.offsetFormatted}`;
           clearBtn.classList.remove('hidden');
-          modeBadge.textContent = 'Locked City';
-          modeBadge.className = 'inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30';
-          promptEl.textContent = `${targetCity.name} Local Time (edit to reverse-search)`;
+          modeBadge.textContent = 'Locked city';
+          modeBadge.className = 'mode-tag is-locked';
+          promptEl.textContent = `${targetCity.name} local time (edit to reverse-search)`;
         } else {
-          document.getElementById('unknownCityFlag').textContent = '🕵️';
-          document.getElementById('unknownCityLabel').textContent = 'Any Unknown City (Match by Clock Time)';
-          document.getElementById('unknownCitySublabel').textContent = 'Enter local time below or click to search 450+ cities';
+          targetFlagEl.textContent = '?';
+          targetFlagEl.classList.add('is-mystery');
+          document.getElementById('unknownCityLabel').textContent = 'Any unknown city';
+          document.getElementById('unknownCitySublabel').textContent = 'Match by clock time or search 450+ cities';
           clearBtn.classList.add('hidden');
-          modeBadge.textContent = 'Mystery Clock';
-          modeBadge.className = 'inline-flex items-center text-[11px] font-mono px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-          promptEl.textContent = 'What time is it there? (12-Hour)';
+          modeBadge.textContent = 'Mystery clock';
+          modeBadge.className = 'mode-tag';
+          promptEl.textContent = 'What time is it there? (12-hour)';
         }
 
         // Render Direct Comparison Banner if a Target City is selected
@@ -2320,31 +3610,30 @@
           const nearestButtonsHtml = nearest.map(n => {
             const sampleCities = n.cities.slice(0, 4).map(c => `${c.flag} ${c.name}`).join(', ') || n.offsetFormatted;
             return `
-              <button type="button" data-apply-exact-mins="${n.exactTimeObj.hour12}:${n.exactTimeObj.minute}:${n.exactTimeObj.period}" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-left transition-colors">
-                <div class="text-xs font-semibold text-slate-900 dark:text-white font-mono">${n.offsetFormatted} → Exact clock is ${n.exactTimeObj.formatted12} <span class="text-amber-500">(${n.circularDiff}m off)</span></div>
-                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${sampleCities}</div>
+              <button type="button" data-apply-exact-mins="${n.exactTimeObj.hour12}:${n.exactTimeObj.minute}:${n.exactTimeObj.period}" class="suggestion-btn">
+                <span class="suggestion-title">${n.offsetFormatted} — exact clock ${n.exactTimeObj.formatted12} (${n.circularDiff}m off)</span>
+                <span class="suggestion-sub">${sampleCities}</span>
               </button>
             `;
           }).join('');
 
           container.innerHTML = `
-            <div class="rounded-2xl bg-white dark:bg-slate-900/90 border border-amber-500/30 p-6 text-center max-w-2xl mx-auto my-4">
-              <div class="w-10 h-10 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto mb-3">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
                 </svg>
               </div>
-              <h3 class="text-sm font-semibold text-slate-900 dark:text-white mb-1">No Exact UTC Offset Matches That Minute Difference</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                Official world time zones use <span class="font-mono">:00</span>, <span class="font-mono">:30</span>, or <span class="font-mono">:45</span> minute offsets. When ${escapeHtml(knownCity.name)} is at <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">${fromMinutesSinceMidnight(knownMins).formatted12}</span>, no time zone is at <span class="font-mono font-semibold text-amber-500">${fromMinutesSinceMidnight(unknownMins).formatted12}</span> sharp.
+              <h3>No time zone matches that minute difference</h3>
+              <p>
+                Official zones use <span class="mono">:00</span>, <span class="mono">:30</span>, or <span class="mono">:45</span> minute offsets. When ${escapeHtml(knownCity.name)} reads <span class="mono">${fromMinutesSinceMidnight(knownMins).formatted12}</span>, no time zone reads <span class="mono">${fromMinutesSinceMidnight(unknownMins).formatted12}</span> sharp.
               </p>
-              <div class="flex flex-wrap items-center justify-center gap-2 mb-4">
-                <button type="button" data-enable-snap="15" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors">
-                  Switch to ±15m Snap Mode
-                </button>
-              </div>
-              <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400 mb-2">Or jump to the closest valid time zones:</div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+              <button type="button" data-enable-snap="15" class="btn btn-invert">
+                Switch to ±15 min snap
+              </button>
+              <div class="empty-suggest-label">Closest valid time zones</div>
+              <div class="empty-suggestions">
                 ${nearestButtonsHtml}
               </div>
             </div>
@@ -2362,92 +3651,80 @@
             );
           });
 
-          const dayBadgeClasses = group.dayShift === 0
-            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-            : (group.dayShift < 0
-              ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
-              : 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30');
+          const dayBadgeClass = group.dayShift === 0
+            ? 'tag tag-ok'
+            : (group.dayShift < 0 ? 'tag tag-warn' : 'tag tag-signal');
 
           const toleranceNote = group.minuteDiscrepancy > 0
-            ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">±${group.minuteDiscrepancy}m from input</span>`
-            : `<span class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Exact Match</span>`;
+            ? `<span class="tag tag-warn">±${group.minuteDiscrepancy}m from input</span>`
+            : `<span class="tag tag-ok">Exact match</span>`;
 
-          const citiesGridHtml = filteredCities.length > 0
-            ? `
-              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 mt-4">
-                ${filteredCities.map(city => {
-                  const isFocused = state.focusedCityId === city.id;
-                  const isLockedTarget = targetCity && targetCity.id === city.id;
-                  const isAnchor = city.id === knownCity.id;
-                  return `
-                    <div data-city-pill="${city.id}" class="group rounded-xl p-3 border transition-all cursor-pointer flex items-start justify-between gap-2 ${
-                      isLockedTarget
-                        ? 'bg-amber-500/10 dark:bg-amber-500/15 border-amber-500 shadow-sm ring-1 ring-amber-500/40'
-                        : (isFocused
-                          ? 'bg-sky-500/10 dark:bg-sky-500/15 border-sky-500 shadow-sm'
-                          : 'bg-slate-50/70 hover:bg-slate-100/90 dark:bg-slate-950/60 dark:hover:bg-slate-950 border-slate-200/80 dark:border-slate-800/90')
-                    }">
-                      <div class="min-w-0 flex-1" data-focus-city="${city.id}">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                          <span class="text-base leading-none">${city.flag}</span>
-                          <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(city.name)}</span>
-                          ${isAnchor ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-500">Anchor</span>' : ''}
-                          ${isLockedTarget ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-500/20 text-amber-500 font-semibold">Target</span>' : ''}
-                          ${city.isDstActive ? '<span class="px-1.5 py-0.2 rounded text-[9px] font-mono bg-sky-500/15 text-sky-500 border border-sky-500/20" title="Daylight Saving Time Active">DST</span>' : ''}
-                        </div>
-                        <div class="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(city.country)}</div>
-                        <div class="mt-2 flex items-center gap-2 font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                          <span class="text-amber-600 dark:text-amber-400 font-semibold">${group.exactTimeObj.formatted12}</span>
-                          <span>·</span>
-                          <span class="truncate">${escapeHtml(city.tz)}</span>
-                        </div>
+          const citiesGridHtml = `
+            <div class="city-grid">
+              ${filteredCities.length > 0 ? filteredCities.map(city => {
+                const isFocused = state.focusedCityId === city.id;
+                const isLockedTarget = targetCity && targetCity.id === city.id;
+                const isAnchor = city.id === knownCity.id;
+                const cellClasses = ['city-cell'];
+                if (isAnchor) cellClasses.push('is-anchor');
+                if (isLockedTarget) cellClasses.push('is-target');
+                else if (isFocused) cellClasses.push('is-focused');
+                return `
+                  <div data-city-pill="${city.id}" class="${cellClasses.join(' ')}">
+                    <div class="city-cell-main" data-focus-city="${city.id}">
+                      <div class="city-cell-top">
+                        <span class="city-flag">${city.flag}</span>
+                        <span class="city-name">${escapeHtml(city.name)}</span>
+                        ${isAnchor ? '<span class="city-tag anchor">Anchor</span>' : ''}
+                        ${isLockedTarget ? '<span class="city-tag target">Target</span>' : ''}
+                        ${city.isDstActive ? '<span class="city-tag" title="Daylight saving time is active">DST</span>' : ''}
                       </div>
-
-                      <div class="flex flex-col items-center gap-1 shrink-0">
-                        <!-- Lock as Target City Button -->
-                        <button type="button" data-lock-target="${city.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-500 hover:bg-white dark:hover:bg-slate-800 opacity-75 group-hover:opacity-100 transition-all" title="Lock ${escapeHtml(city.name)} as Target City">
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="7" />
-                            <path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-                          </svg>
-                        </button>
-                        <!-- 1-Click Copy Button -->
-                        <button type="button" data-copy-city="${escapeHtml(city.name)}, ${escapeHtml(city.country)} — ${group.exactTimeObj.formatted12} (${group.offsetFormatted}, ${escapeHtml(city.tz)})" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 opacity-75 group-hover:opacity-100 transition-all" title="Copy city time & timezone">
-                          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
-                          </svg>
-                        </button>
+                      <div class="city-country">${escapeHtml(city.country)}</div>
+                      <div class="city-line">
+                        <span class="city-time">${group.exactTimeObj.formatted12}</span>
+                        <span>·</span>
+                        <span class="city-tz">${escapeHtml(city.tz)}</span>
                       </div>
                     </div>
-                  `;
-                }).join('')}
-              </div>
-            `
-            : `<div class="mt-3 text-xs text-slate-400 italic">No major curated cities match the current text filter in this offset (see IANA regions below).</div>`;
+
+                    <div class="city-actions">
+                      <button type="button" data-lock-target="${city.id}" class="cell-btn" title="Lock ${escapeHtml(city.name)} as target city" aria-label="Lock ${escapeHtml(city.name)} as target city">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                          <circle cx="12" cy="12" r="7" />
+                          <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                        </svg>
+                      </button>
+                      <button type="button" data-copy-city="${escapeHtml(city.name)}, ${escapeHtml(city.country)} — ${group.exactTimeObj.formatted12} (${group.offsetFormatted}, ${escapeHtml(city.tz)})" class="cell-btn" title="Copy city time and zone" aria-label="Copy ${escapeHtml(city.name)} time and zone">
+                        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="9" y="9" width="12" height="12" rx="2" />
+                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<div class="city-empty">No curated cities match this filter in this offset. IANA zones are listed below.</div>`}
+            </div>
+          `;
 
           return `
-            <article class="rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-800/90 p-5 shadow-sm transition-all">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800/80">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <button type="button" data-copy-city="${group.offsetFormatted} (${group.exactTimeObj.formatted12})" class="px-3 py-1.5 rounded-xl font-mono text-base font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 hover:bg-sky-500/25 transition-colors" title="Click to copy UTC offset">
+            <article class="result-group">
+              <div class="result-head">
+                <div class="result-head-main">
+                  <button type="button" data-copy-city="${group.offsetFormatted} (${group.exactTimeObj.formatted12})" class="offset-btn" title="Click to copy UTC offset">
                     ${group.offsetFormatted}
                   </button>
-                  <span class="px-2.5 py-1 rounded-full text-xs font-medium border ${dayBadgeClasses}">
-                    ${group.dayLabel}
-                  </span>
+                  <span class="${dayBadgeClass}">${group.dayLabel}</span>
                   ${toleranceNote}
-                  <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                    ${formatRelativeDifference(group.offsetDeltaFromKnown, knownCity.name)}
-                  </span>
+                  <span class="offset-relative">${escapeHtml(formatRelativeDifference(group.offsetDeltaFromKnown, knownCity.name))}</span>
                 </div>
 
-                <div class="flex items-center gap-3 self-start sm:self-auto bg-slate-50 dark:bg-slate-950 px-3.5 py-2 rounded-xl border border-slate-200/80 dark:border-slate-800">
+                <div class="result-clock">
                   <div>
-                    <div class="text-[10px] font-mono uppercase tracking-wider text-slate-400">Exact Local Clock</div>
-                    <div class="font-mono text-lg font-bold text-amber-500 leading-tight">
+                    <div class="result-clock-label">Exact local clock</div>
+                    <div class="result-clock-value">
                       ${group.exactTimeObj.formatted12}
-                      <span class="text-xs font-normal text-slate-400 ml-1">(${group.exactTimeObj.formatted24})</span>
+                      <span class="result-clock-24">${group.exactTimeObj.formatted24}</span>
                     </div>
                   </div>
                 </div>
@@ -2457,16 +3734,16 @@
 
               ${buildOverlapMiniBarHtml(knownCity, group.offsetDeltaFromKnown)}
 
-              <details class="mt-3 group">
-                <summary class="cursor-pointer list-none inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 select-none py-1">
-                  <svg class="w-3.5 h-3.5 transition-transform group-open:rotate-90 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+              <details class="iana-details">
+                <summary class="iana-summary">
+                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m9 5 7 7-7 7" />
                   </svg>
-                  <span>View all ${group.ianaZones.length} official IANA time zones in ${group.offsetFormatted}</span>
+                  <span>All ${group.ianaZones.length} IANA zones in ${group.offsetFormatted}</span>
                 </summary>
-                <div class="mt-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200/70 dark:border-slate-800/80 flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
+                <div class="iana-list">
                   ${group.ianaZones.map(tz => `
-                    <button type="button" data-copy-city="${escapeHtml(tz)} (${group.offsetFormatted}, ${group.exactTimeObj.formatted12})" class="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-sky-500/50 transition-colors" title="Click to copy IANA zone">
+                    <button type="button" data-copy-city="${escapeHtml(tz)} (${group.offsetFormatted}, ${group.exactTimeObj.formatted12})" class="iana-chip" title="Click to copy IANA zone">
                       ${escapeHtml(tz)}
                     </button>
                   `).join('')}
@@ -2489,41 +3766,27 @@
         document.getElementById('unknownHourInput').value = state.unknownHour12;
         document.getElementById('unknownMinInput').value = String(state.unknownMinute).padStart(2, '0');
 
-        const activeKnownClasses = ['bg-emerald-500', 'text-slate-950', 'shadow-sm'];
-        const inactiveClasses = ['text-slate-500', 'dark:text-slate-400', 'hover:text-slate-900', 'dark:hover:text-white'];
-        const activeUnknownClasses = ['bg-amber-500', 'text-slate-950', 'shadow-sm'];
-
-        const setPeriodBtn = (btn, isActive, activeCls) => {
-          btn.classList.remove(...activeKnownClasses, ...activeUnknownClasses, ...inactiveClasses);
-          if (isActive) btn.classList.add(...activeCls);
-          else btn.classList.add(...inactiveClasses);
+        const setPeriodBtn = (btn, isActive) => {
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
         };
 
-        setPeriodBtn(document.getElementById('knownAmBtn'), state.knownPeriod === 'AM', activeKnownClasses);
-        setPeriodBtn(document.getElementById('knownPmBtn'), state.knownPeriod === 'PM', activeKnownClasses);
-        setPeriodBtn(document.getElementById('unknownAmBtn'), state.unknownPeriod === 'AM', activeUnknownClasses);
-        setPeriodBtn(document.getElementById('unknownPmBtn'), state.unknownPeriod === 'PM', activeUnknownClasses);
+        setPeriodBtn(document.getElementById('knownAmBtn'), state.knownPeriod === 'AM');
+        setPeriodBtn(document.getElementById('knownPmBtn'), state.knownPeriod === 'PM');
+        setPeriodBtn(document.getElementById('unknownAmBtn'), state.unknownPeriod === 'AM');
+        setPeriodBtn(document.getElementById('unknownPmBtn'), state.unknownPeriod === 'PM');
 
         const liveBtn = document.getElementById('liveClockToggle');
-        const liveDot = document.getElementById('liveDot');
         const liveText = document.getElementById('liveClockText');
-        if (state.isLiveKnownClock) {
-          liveBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
-          liveDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping';
-          liveText.textContent = 'Live Now';
-        } else {
-          liveBtn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
-          liveDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-          liveText.textContent = 'Manual Time';
-        }
+        liveBtn.classList.toggle('is-live', state.isLiveKnownClock);
+        liveBtn.setAttribute('aria-pressed', String(state.isLiveKnownClock));
+        liveText.textContent = state.isLiveKnownClock ? 'Live now' : 'Manual time';
 
         document.querySelectorAll('.tolerance-btn').forEach(btn => {
           const val = parseInt(btn.getAttribute('data-tolerance'), 10);
-          if (val === state.toleranceMinutes) {
-            btn.className = 'tolerance-btn px-2 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm border border-slate-200/80 dark:border-slate-700 transition-all';
-          } else {
-            btn.className = 'tolerance-btn px-2 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
-          }
+          const isActive = val === state.toleranceMinutes;
+          btn.classList.toggle('is-active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
         });
       }
 
@@ -2611,13 +3874,11 @@
         const textEl = document.getElementById('toastText');
         if (!banner || !textEl) return;
         textEl.textContent = message;
-        banner.classList.remove('opacity-0', 'translate-y-2');
-        banner.classList.add('opacity-100', 'translate-y-0');
+        banner.classList.add('is-visible');
 
         if (toastTimer) clearTimeout(toastTimer);
         toastTimer = setTimeout(() => {
-          banner.classList.remove('opacity-100', 'translate-y-0');
-          banner.classList.add('opacity-0', 'translate-y-2');
+          banner.classList.remove('is-visible');
         }, 2300);
       }
 
@@ -2964,13 +4225,13 @@
         // Map Toolbar Controls
         document.getElementById('toggleSolarBtn').addEventListener('click', (e) => {
           state.showSolarTerminator = !state.showSolarTerminator;
-          e.currentTarget.classList.toggle('opacity-50', !state.showSolarTerminator);
+          e.currentTarget.setAttribute('aria-pressed', String(state.showSolarTerminator));
           updateWorldMapOverlays();
         });
 
         document.getElementById('toggleArcsBtn').addEventListener('click', (e) => {
           state.showGeodesicArcs = !state.showGeodesicArcs;
-          e.currentTarget.classList.toggle('opacity-50', !state.showGeodesicArcs);
+          e.currentTarget.setAttribute('aria-pressed', String(state.showGeodesicArcs));
           updateWorldMapOverlays();
         });
 
