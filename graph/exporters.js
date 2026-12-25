@@ -1,4 +1,4 @@
-/* Graph Paper Studio - renderers and exporters (canvas preview, SVG, PDF, PNG, print). */
+/* Graph Paper Maker - renderers and exporters (canvas preview, SVG, PDF, PNG, print). */
 (function (root) {
   'use strict';
 
@@ -41,6 +41,8 @@
     ctx.fillRect(0, 0, scene.w, scene.h);
     ctx.lineJoin = 'miter';
     ctx.lineCap = 'butt';
+    // Keep hairlines visible on low-zoom previews (never thinner than 0.5 device px).
+    const minLine = 0.5 / Math.max(1e-6, scale * dpr);
 
     for (const el of scene.elements) {
       if (el.clip) {
@@ -51,7 +53,7 @@
       }
       if (el.t === 'l') {
         ctx.strokeStyle = el.c;
-        ctx.lineWidth = el.w;
+        ctx.lineWidth = Math.max(el.w, minLine);
         ctx.beginPath();
         ctx.moveTo(el.x1, el.y1);
         ctx.lineTo(el.x2, el.y2);
@@ -64,7 +66,7 @@
           ctx.fill();
         } else {
           ctx.strokeStyle = el.c;
-          ctx.lineWidth = el.w;
+          ctx.lineWidth = Math.max(el.w, minLine);
           ctx.stroke();
         }
       } else if (el.t === 'r') {
@@ -74,7 +76,7 @@
         }
         if (el.stroke) {
           ctx.strokeStyle = el.stroke;
-          ctx.lineWidth = el.sw;
+          ctx.lineWidth = Math.max(el.sw, minLine);
           ctx.strokeRect(el.x, el.y, el.w, el.h);
         }
       } else if (el.t === 't') {

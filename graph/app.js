@@ -1,4 +1,4 @@
-/* Graph Paper Studio - UI wiring, state, presets, export actions. */
+/* Graph Paper Maker - UI wiring, state, presets, export actions. */
 (function () {
   'use strict';
 
@@ -6,6 +6,7 @@
   const X = window.GraphExport;
   const P = window.GraphPresets;
 
+  // Storage keys keep the original prefix so existing saved presets / calibration still load.
   const SAVED_KEY = 'graph-paper-studio-presets-v1';
   const UI_KEY = 'graph-paper-studio-ui';
   const PAPER_NAMES = { a4: 'A4', a3: 'A3', a5: 'A5', letter: 'Letter' };
@@ -65,7 +66,7 @@
     const s = Object.assign({}, base, patch || {});
     if (patch && patch.theme && patch.theme !== 'custom') {
       const t = G.THEMES[patch.theme];
-      const hasColors = ['bgColor', 'minorColor', 'majorColor', 'borderColor']
+      const hasColors = ['bgColor', 'minorColor', 'semiColor', 'majorColor', 'borderColor']
         .some((k) => Object.prototype.hasOwnProperty.call(patch, k));
       if (t && !hasColors) Object.assign(s, t);
     }
@@ -74,7 +75,7 @@
 
   function setState(patch) {
     const p = Object.assign({}, patch);
-    const colorKeys = ['bgColor', 'minorColor', 'majorColor', 'borderColor'];
+    const colorKeys = ['bgColor', 'minorColor', 'semiColor', 'majorColor', 'borderColor'];
     if (colorKeys.some((k) => k in p) && !('theme' in p)) p.theme = 'custom';
     commit(mergeState(state, p));
   }
@@ -128,9 +129,11 @@
         } else v = el.value;
         const patch = {};
         patch[key] = v;
-        // Engineering sheets read best in landscape; switch automatically from portrait.
-        if (key === 'type' && v === 'engineering' && state.orientation === 'portrait') {
+        // Engineering 4-view sheet defaults: A4 landscape, 10 mm margin, 2 mm grid, major every 10.
+        if (key === 'type' && v === 'engineering') {
           patch.orientation = 'landscape';
+          patch.spacing = 2;
+          patch.majorEvery = 10;
         }
         setState(patch);
       });

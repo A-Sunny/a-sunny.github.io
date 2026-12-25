@@ -1,4 +1,4 @@
-/* Graph Paper Studio - geometry generators (no DOM dependencies).
+/* Graph Paper Maker - geometry generators (no DOM dependencies).
    All coordinates are in millimetres with the origin at the top-left of the page. */
 (function (root) {
   'use strict';
@@ -11,10 +11,10 @@
   };
 
   const THEMES = {
-    white:     { bgColor: '#ffffff', minorColor: '#c7c7c7', majorColor: '#595959', borderColor: '#1a1a1a' },
-    blueprint: { bgColor: '#0f3d6e', minorColor: '#5f8fc4', majorColor: '#d7e8fa', borderColor: '#ffffff' },
-    cream:     { bgColor: '#fbf6e9', minorColor: '#d9cfb8', majorColor: '#8a7a5c', borderColor: '#3b3226' },
-    dark:      { bgColor: '#1b1b1f', minorColor: '#3a3a42', majorColor: '#7a7a86', borderColor: '#e6e6e6' },
+    white:     { bgColor: '#ffffff', minorColor: '#808080', semiColor: '#4a4a4a', majorColor: '#1e1e1e', borderColor: '#141414' },
+    blueprint: { bgColor: '#0f3d6e', minorColor: '#8fb8e6', semiColor: '#cfe4fa', majorColor: '#ffffff', borderColor: '#ffffff' },
+    cream:     { bgColor: '#fbf6e9', minorColor: '#a89a7c', semiColor: '#6f6048', majorColor: '#3b3226', borderColor: '#2a231a' },
+    dark:      { bgColor: '#1b1b1f', minorColor: '#6b6b78', semiColor: '#9a9aa8', majorColor: '#e2e2ec', borderColor: '#f5f5f5' },
   };
 
   const DEFAULTS = {
@@ -23,14 +23,16 @@
     orientation: 'portrait',
     margin: 10,
     spacing: 5,
-    majorEvery: 5,
+    majorEvery: 10,
     theme: 'white',
     bgColor: '#ffffff',
-    minorColor: '#c7c7c7',
-    majorColor: '#595959',
-    borderColor: '#1a1a1a',
+    minorColor: '#808080',
+    semiColor: '#4a4a4a',
+    majorColor: '#1e1e1e',
+    borderColor: '#141414',
     minorWidth: 0.15,
-    majorWidth: 0.32,
+    semiWidth: 0.24,
+    majorWidth: 0.34,
     borderWidth: 0.45,
     showBorder: true,
     // type specific
@@ -43,9 +45,12 @@
     layout: 'quad',
     headerHeight: 7,
     showLabels: true,
-    labelXY: 'XY VIEW (FRONT)',
+    // Axes convention: X = width, Y = depth, Z = height.
+    // XY plane shows width x depth (top view), YZ shows depth x height (side view),
+    // ZX shows width x height (front view).
+    labelXY: 'XY VIEW (TOP)',
     labelYZ: 'YZ VIEW (SIDE)',
-    labelZX: 'ZX VIEW (TOP)',
+    labelZX: 'ZX VIEW (FRONT)',
     labelIso: 'ISOMETRIC VIEW',
     showTitleBlock: false,
     titleText: 'UNTITLED DRAWING',
@@ -102,19 +107,25 @@
     els.push(el);
   }
 
-  /* Square grid anchored at the top-left of r. */
+  /* Square grid anchored at the top-left of r.
+     Three-tier hierarchy: every 5th line is semi-major, every Nth line (majorEvery) is major. */
   function rectGrid(els, r, spacing, majorEvery, P) {
     const nx = Math.floor(r.w / spacing + 1e-9);
     const ny = Math.floor(r.h / spacing + 1e-9);
+    const pick = (i) => {
+      if (majorEvery > 1 && i % majorEvery === 0) return [P.major, P.wMajor];
+      if (i > 0 && i % 5 === 0) return [P.semi, P.wSemi];
+      return [P.minor, P.wMinor];
+    };
     for (let i = 0; i <= nx; i++) {
       const x = r.x + i * spacing;
-      const maj = majorEvery > 1 && i % majorEvery === 0;
-      addLine(els, x, r.y, x, r.y + r.h, maj ? P.major : P.minor, maj ? P.wMajor : P.wMinor);
+      const st = pick(i);
+      addLine(els, x, r.y, x, r.y + r.h, st[0], st[1]);
     }
     for (let j = 0; j <= ny; j++) {
       const y = r.y + j * spacing;
-      const maj = majorEvery > 1 && j % majorEvery === 0;
-      addLine(els, r.x, y, r.x + r.w, y, maj ? P.major : P.minor, maj ? P.wMajor : P.wMinor);
+      const st = pick(j);
+      addLine(els, r.x, y, r.x + r.w, y, st[0], st[1]);
     }
   }
 
@@ -279,8 +290,9 @@
       const TR = rect(midX, r.y, r.x + r.w - midX, midY - r.y);
       const BL = rect(r.x, midY, midX - r.x, r.y + r.h - midY);
       const BR = rect(midX, midY, r.x + r.w - midX, r.y + r.h - midY);
-      if (first) panels = { XY: TL, YZ: TR, ZX: BL, ISO: BR };
-      else panels = { ZX: TL, ISO: TR, XY: BL, YZ: BR };
+      // Front = ZX, top = XY, side = YZ.
+      if (first) panels = { ZX: TL, YZ: TR, XY: BL, ISO: BR };
+      else panels = { XY: TL, ISO: TR, ZX: BL, YZ: BR };
       dividers = [
         [midX, r.y, midX, r.y + r.h],
         [r.x, midY, r.x + r.w, midY],
@@ -294,8 +306,8 @@
       const BL = rect(r.x, midY, omx - r.x, r.y + r.h - midY);
       const BR = rect(omx, midY, ox1 - omx, r.y + r.h - midY);
       const iso = rect(ox1, r.y, r.x + r.w - ox1, r.h);
-      if (first) { panels = { XY: TL, YZ: TR, ZX: BL, ISO: iso }; miterCell = BR; }
-      else { panels = { ZX: TL, XY: BL, YZ: BR, ISO: iso }; miterCell = TR; }
+      if (first) { panels = { ZX: TL, YZ: TR, XY: BL, ISO: iso }; miterCell = BR; }
+      else { panels = { XY: TL, ZX: BL, YZ: BR, ISO: iso }; miterCell = TR; }
       dividers = [
         [ox1, r.y, ox1, r.y + r.h],
         [r.x, midY, ox1, midY],
@@ -309,6 +321,9 @@
       const grid = rect(p.x, p.y + hh, p.w, Math.max(1, p.h - hh));
       if (key === 'ISO') triangleGrid(els, grid, spacing, majorEvery, [90, 30, 150], P);
       else rectGrid(els, grid, spacing, majorEvery, P);
+      // Line under the panel label (the isometric grid has no horizontal
+      // lines of its own, so draw the header separator for every panel).
+      addLine(els, p.x, p.y + hh, p.x + p.w, p.y + hh, P.major, P.wMajor);
       if (state.showLabels) {
         const text = String(state[labelKeys[key]] || '').trim();
         if (text) {
@@ -317,8 +332,14 @@
       }
     }
     if (miterCell) {
-      addLine(els, miterCell.x, miterCell.y, miterCell.x + miterCell.w, miterCell.y + miterCell.h,
-        P.major, P.wMajor);
+      // 45 degree transfer line starts at the miter cell corner nearest the front view.
+      if (first) {
+        addLine(els, miterCell.x, miterCell.y, miterCell.x + miterCell.w, miterCell.y + miterCell.h,
+          P.major, P.wMajor);
+      } else {
+        addLine(els, miterCell.x, miterCell.y + miterCell.h, miterCell.x + miterCell.w, miterCell.y,
+          P.major, P.wMajor);
+      }
     }
     for (const [xa, ya, xb, yb] of dividers) addLine(els, xa, ya, xb, yb, P.border, P.wBorder);
   }
@@ -352,10 +373,12 @@
     const P = {
       bg: state.bgColor,
       minor: state.minorColor,
+      semi: state.semiColor,
       major: state.majorColor,
       border: state.borderColor,
       wMinor: Math.max(0.02, +state.minorWidth || 0.15),
-      wMajor: Math.max(0.02, +state.majorWidth || 0.32),
+      wSemi: Math.max(0.02, +state.semiWidth || 0.24),
+      wMajor: Math.max(0.02, +state.majorWidth || 0.34),
       wBorder: Math.max(0.02, +state.borderWidth || 0.45),
     };
     const spacing = Math.max(0.5, +state.spacing || 5);

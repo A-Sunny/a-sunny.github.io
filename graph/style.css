@@ -1,4 +1,4 @@
-/* Graph Paper Studio - UI styles */
+/* Graph Paper Maker - UI styles */
 :root {
   color-scheme: light;
   --bg: #f3f4f7;
@@ -58,15 +58,13 @@ body {
 .logo {
   width: 32px;
   height: 32px;
+  flex: 0 0 auto;
   border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: -0.5px;
+  overflow: hidden;
+  display: block;
 }
+
+.logo svg { display: block; }
 
 .brand h1 { font-size: 15px; margin: 0; letter-spacing: 0.2px; }
 .brand p { margin: 0; font-size: 11.5px; color: var(--muted); }
