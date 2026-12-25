@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Graph Paper Studio</title>
+  <meta name="description" content="Generate printable isometric, engineering, square, dot, hex, polar and log graph paper. Export PDF, SVG or PNG.">
+  <link rel="stylesheet" href="style.css">
+  <style id="page-style"></style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">G</div>
+      <div>
+        <h1>Graph Paper Studio</h1>
+        <p>Printable graph &amp; engineering sheets</p>
+      </div>
+    </div>
+    <button id="ui-toggle" class="btn ghost" type="button">Light mode</button>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+
+      <section class="group">
+        <h2>Sheet</h2>
+        <div class="row">
+          <label for="type">Graph type</label>
+          <select id="type" data-key="type">
+            <option value="isometric">Isometric</option>
+            <option value="engineering">Engineering 4-view sheet</option>
+            <option value="square">Square grid</option>
+            <option value="dot">Dot grid</option>
+            <option value="triangular">Triangular grid</option>
+            <option value="hex">Hex grid</option>
+            <option value="polar">Polar grid</option>
+            <option value="semilog">Semi-log paper</option>
+            <option value="loglog">Log-log paper</option>
+          </select>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="paper">Paper</label>
+            <select id="paper" data-key="paper">
+              <option value="a4">A4</option>
+              <option value="a3">A3</option>
+              <option value="a5">A5</option>
+              <option value="letter">Letter</option>
+            </select>
+          </div>
+          <div>
+            <label for="orientation">Orientation</label>
+            <select id="orientation" data-key="orientation">
+              <option value="portrait">Portrait</option>
+              <option value="landscape">Landscape</option>
+            </select>
+          </div>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="margin">Margin (mm)</label>
+            <input id="margin" type="number" data-key="margin" min="0" max="40" step="1">
+          </div>
+          <div>
+            <label for="spacing">Spacing (mm)</label>
+            <input id="spacing" type="number" data-key="spacing" min="1" max="50" step="0.5">
+          </div>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="majorEvery">Major every</label>
+            <input id="majorEvery" type="number" data-key="majorEvery" min="1" max="20" step="1">
+          </div>
+        </div>
+      </section>
+
+      <section class="group" data-options>
+        <h2>Options</h2>
+
+        <div class="row" data-show="dot">
+          <label for="dotRadius">Dot radius (mm)</label>
+          <input id="dotRadius" type="number" data-key="dotRadius" min="0.1" max="1.5" step="0.05">
+        </div>
+
+        <div class="row" data-show="hex">
+          <label for="hexOrientation">Hex orientation</label>
+          <select id="hexOrientation" data-key="hexOrientation">
+            <option value="pointy">Pointy top</option>
+            <option value="flat">Flat top</option>
+          </select>
+        </div>
+
+        <div class="row" data-show="polar">
+          <label for="spokes">Spokes</label>
+          <input id="spokes" type="number" data-key="spokes" min="3" max="72" step="1">
+        </div>
+
+        <div class="row" data-show="semilog,loglog">
+          <label for="decades">Decades per axis</label>
+          <input id="decades" type="number" data-key="decades" min="1" max="8" step="1">
+        </div>
+
+        <div class="row" data-show="engineering">
+          <label for="projection">Projection</label>
+          <select id="projection" data-key="projection">
+            <option value="first">First angle (ISO)</option>
+            <option value="third">Third angle (ASME)</option>
+          </select>
+        </div>
+
+        <div class="row" data-show="engineering">
+          <label for="layout">Panel layout</label>
+          <select id="layout" data-key="layout">
+            <option value="quad">2x2 quadrants</option>
+            <option value="miter">Ortho block + miter + iso column</option>
+          </select>
+        </div>
+
+        <div class="row" data-show="engineering">
+          <label for="headerHeight">Label header height (mm)</label>
+          <input id="headerHeight" type="number" data-key="headerHeight" min="2" max="16" step="0.5">
+        </div>
+
+        <label class="check" data-show="engineering">
+          <input type="checkbox" data-key="showLabels"> Show panel labels
+        </label>
+
+        <div class="row two" data-show="engineering">
+          <div>
+            <label for="labelXY">XY label</label>
+            <input id="labelXY" type="text" data-key="labelXY">
+          </div>
+          <div>
+            <label for="labelYZ">YZ label</label>
+            <input id="labelYZ" type="text" data-key="labelYZ">
+          </div>
+        </div>
+        <div class="row two" data-show="engineering">
+          <div>
+            <label for="labelZX">ZX label</label>
+            <input id="labelZX" type="text" data-key="labelZX">
+          </div>
+          <div>
+            <label for="labelIso">Isometric label</label>
+            <input id="labelIso" type="text" data-key="labelIso">
+          </div>
+        </div>
+
+        <label class="check" data-show="engineering">
+          <input type="checkbox" data-key="showTitleBlock"> Show title block
+        </label>
+
+        <div class="row" data-show="engineering" data-show-when="showTitleBlock">
+          <label for="titleText">Title</label>
+          <input id="titleText" type="text" data-key="titleText">
+        </div>
+        <div class="row two" data-show="engineering" data-show-when="showTitleBlock">
+          <div>
+            <label for="scaleText">Scale</label>
+            <input id="scaleText" type="text" data-key="scaleText">
+          </div>
+          <div>
+            <label for="dateText">Date</label>
+            <input id="dateText" type="text" data-key="dateText">
+          </div>
+        </div>
+        <div class="row" data-show="engineering" data-show-when="showTitleBlock">
+          <label for="authorText">Drawn by</label>
+          <input id="authorText" type="text" data-key="authorText">
+        </div>
+
+        <label class="check" data-show="square,dot">
+          <input type="checkbox" data-key="showAxes"> Show X / Y axes
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>Style</h2>
+        <div class="row">
+          <label for="theme">Theme</label>
+          <select id="theme" data-key="theme">
+            <option value="white">White (print)</option>
+            <option value="blueprint">Blueprint</option>
+            <option value="cream">Cream</option>
+            <option value="dark">Dark</option>
+            <option value="custom">Custom</option>
+          </select>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="bgColor">Background</label>
+            <input id="bgColor" type="color" data-key="bgColor">
+          </div>
+          <div>
+            <label for="borderColor">Border / text</label>
+            <input id="borderColor" type="color" data-key="borderColor">
+          </div>
+        </div>
+        <div class="row two">
+          <div>
+            <label for="minorColor">Minor lines</label>
+            <input id="minorColor" type="color" data-key="minorColor">
+          </div>
+          <div>
+            <label for="majorColor">Major lines</label>
+            <input id="majorColor" type="color" data-key="majorColor">
+          </div>
+        </div>
+        <div class="row three">
+          <div>
+            <label for="minorWidth">Minor w (mm)</label>
+            <input id="minorWidth" type="number" data-key="minorWidth" min="0.05" max="1" step="0.01">
+          </div>
+          <div>
+            <label for="majorWidth">Major w</label>
+            <input id="majorWidth" type="number" data-key="majorWidth" min="0.05" max="2" step="0.01">
+          </div>
+          <div>
+            <label for="borderWidth">Border w</label>
+            <input id="borderWidth" type="number" data-key="borderWidth" min="0.05" max="2" step="0.01">
+          </div>
+        </div>
+        <label class="check">
+          <input type="checkbox" data-key="showBorder"> Show border
+        </label>
+      </section>
+
+      <section class="group">
+        <h2>Presets</h2>
+        <div class="chips" id="starter-presets"></div>
+      </section>
+
+      <section class="group">
+        <h2>My presets</h2>
+        <div class="preset-save">
+          <input id="preset-name" type="text" placeholder="Preset name" aria-label="Preset name">
+          <button id="save-preset" class="btn" type="button">Save</button>
+        </div>
+        <ul class="saved" id="saved-presets"></ul>
+        <div class="io-row">
+          <button id="export-json" class="btn small" type="button">Export JSON</button>
+          <button id="import-json" class="btn small" type="button">Import JSON</button>
+        </div>
+        <input id="import-file" type="file" accept="application/json,.json" hidden>
+      </section>
+
+    </aside>
+
+    <section class="stage">
+      <div class="toolbar">
+        <div class="actions">
+          <button id="btn-print" class="btn primary" type="button">Print</button>
+          <button id="btn-pdf" class="btn" type="button">PDF</button>
+          <button id="btn-svg" class="btn" type="button">SVG</button>
+          <button id="btn-png" class="btn" type="button">PNG 300 dpi</button>
+          <button id="btn-link" class="btn" type="button">Copy link</button>
+        </div>
+        <div id="info" class="info"></div>
+      </div>
+      <div id="paper-wrap" class="paper-wrap">
+        <div class="paper-inner">
+          <canvas id="preview" aria-label="Sheet preview"></canvas>
+        </div>
+      </div>
+      <div class="zoombar" role="group" aria-label="Preview zoom">
+        <button id="zoom-out" class="btn icon" type="button" aria-label="Zoom out" title="Zoom out (-)">&minus;</button>
+        <input id="zoom-range" type="range" min="25" max="400" step="5" aria-label="Zoom percentage">
+        <span id="zoom-label" class="zoom-label">Fit</span>
+        <button id="zoom-in" class="btn icon" type="button" aria-label="Zoom in" title="Zoom in (+)">+</button>
+        <span class="zoom-sep" aria-hidden="true"></span>
+        <button id="zoom-fit" class="btn" type="button" title="Fit to window (0)">Fit</button>
+        <button id="zoom-actual" class="btn" type="button" title="Show at real paper size (1)">Actual size</button>
+        <button id="btn-calibrate" class="btn ghost" type="button" title="Calibrate screen scale with a ruler">Calibrate</button>
+      </div>
+      <p class="hint">Print at 100% / Actual size for true scale. Zoom: + / &minus; &middot; 0 fit &middot; 1 actual size. Shortcuts: P print, S SVG, D PDF, N PNG.</p>
+    </section>
+  </main>
+
+  <div id="cal-overlay" class="overlay" hidden>
+    <div class="cal-card" role="dialog" aria-modal="true" aria-labelledby="cal-title">
+      <h3 id="cal-title">Screen calibration</h3>
+      <p class="cal-text">Hold a real ruler against the bar and adjust the slider until it measures exactly 100 mm. Calibration works at any browser zoom and stays accurate if you zoom the page later.</p>
+      <div class="cal-stage">
+        <div id="cal-bar" class="cal-bar"></div>
+      </div>
+      <div class="cal-row">
+        <label for="cal-range">Screen scale: <strong id="cal-value">3.78 px/mm</strong></label>
+        <input id="cal-range" type="range" min="1.5" max="8" step="0.01">
+      </div>
+      <div class="cal-actions">
+        <button id="cal-reset" class="btn" type="button">Reset (96 dpi)</button>
+        <button id="cal-done" class="btn primary" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="print-root" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="generators.js"></script>
+  <script src="exporters.js"></script>
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
